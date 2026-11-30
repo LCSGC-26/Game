@@ -102,6 +102,13 @@ November 2026; re-check when a feature changes.*
 
 ## Release notes (500 characters max)
 
+1.3.2:
+
+```
+Getting ready for release: the testing tools used during the closed test
+are removed. No changes to gameplay.
+```
+
 1.3.1:
 
 ```

@@ -270,7 +270,7 @@ is usually hours to a few days.
 
 ## Step 10 — Release to production
 
-**First, take the Fourteen testing SDK out.** In `android/app/build.gradle`,
+**First, take the Fourteen testing SDK out.** (Done in 1.3.2, 30 November 2026.) In `android/app/build.gradle`,
 change `app.getfourteen:sdk:1.0.1` to `app.getfourteen:sdk-noop:1.0.1` (or delete
 the line), bump the version, rebuild, and upload that build instead. Then
 remove the Fourteen data from the Data safety form, and take the "Testing
