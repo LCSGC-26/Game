@@ -3,6 +3,17 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
+## Production (4 December 2026): 1.3.2 sent for review
+
+- 30 November: 1.3.2 (versionCode 9, Fourteen SDK removed) published on the
+  closed track; second production access application submitted (answers in
+  `store/PRODUCTION-APPLICATION.md`). Approved by 4 December.
+- 4 December: first production release created from the library bundle 9
+  (1.3.2), full rollout, 177 countries plus rest of world, notes "Welcome to
+  Glazeway! ...". Sent for Google review. Data safety unchanged.
+- Next: wait for review, then check the live listing and AdMob (the release
+  build requests live ads; register the owner's phone as a test device).
+
 ## 1.3.0 (18 November 2026): obstacles and cosmetics, built, not yet on a phone
 
 - Obstacles, ruled in `board.ts` and mirrored in the solver: stacked pots
