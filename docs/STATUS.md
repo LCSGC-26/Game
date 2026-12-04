@@ -11,8 +11,13 @@ an ephemeral container, so this file is the handover.
 - 4 December: first production release created from the library bundle 9
   (1.3.2), full rollout, 177 countries plus rest of world, notes "Welcome to
   Glazeway! ...". Sent for Google review. Data safety unchanged.
-- Next: wait for review, then check the live listing and AdMob (the release
-  build requests live ads; register the owner's phone as a test device).
+- Live in production by 4 December (178 countries). Owner's phone is an
+  AdMob test device.
+- AdMob showed "Limited ad serving": the app is now linked to its Play
+  listing, and the listing's Website is set to https://lcsgc-26.github.io
+  (app-ads.txt is live there and correct). Verification fails only because
+  Google has not crawled the site yet (up to 7 days). **Around 8 December:**
+  AdMob > Apps > Glazeway > App settings > Verify app > Check for updates.
 
 ## 1.3.0 (18 November 2026): obstacles and cosmetics, built, not yet on a phone
 
