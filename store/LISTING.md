@@ -102,6 +102,14 @@ November 2026; re-check when a feature changes.*
 
 ## Release notes (500 characters max)
 
+1.3.3:
+
+```
+Fixes the daily gift's "watch an ad" button, which could finish without
+showing an ad. Adds the privacy choices screen for players in Europe and
+the UK.
+```
+
 1.3.2:
 
 ```

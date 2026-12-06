@@ -18,6 +18,14 @@ an ephemeral container, so this file is the handover.
   (app-ads.txt is live there and correct). Verification fails only because
   Google had not crawled the site yet. **6 December: AdMob shows Glazeway
   as Verified and Ready**, so ads now serve without the limit.
+- 6 December: no ads at all in 1.3.2. Logcat showed the UMP consent check
+  failing ("Publisher misconfiguration: no form(s) configured"), and
+  `initialiseAds()` then skipped `AdMob.initialize`, so the SDK never
+  started (the daily gift's rewarded button granted the reward without an
+  ad). Fixed both ways: a European regulations message "Glazeway consent"
+  is published in AdMob Privacy & messaging (with a Do not consent button,
+  privacy URL set), and 1.3.3 (versionCode 10) starts the SDK even when the
+  consent check fails. 1.3.3 sent for production review at 100%.
 
 ## 1.3.0 (18 November 2026): obstacles and cosmetics, built, not yet on a phone
 

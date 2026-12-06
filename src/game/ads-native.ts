@@ -32,6 +32,9 @@ let mayRequestAds = false;
 export async function initialiseAds(): Promise<void> {
   if (ready || !Capacitor.isNativePlatform()) return;
 
+  // Consent and start-up are kept apart on purpose. In 1.3.2 they shared one
+  // try block, so when the consent check failed (no privacy message set up
+  // in AdMob) the SDK was never started and no ad could show for anyone.
   try {
     const consent = await AdMob.requestConsentInfo();
 
@@ -41,18 +44,25 @@ export async function initialiseAds(): Promise<void> {
     } else {
       mayRequestAds = consent.canRequestAds;
     }
+  } catch (error) {
+    // The consent service could not be reached or is misconfigured. Ads are
+    // still requested; the SDK then applies its own defaults for regions
+    // that need consent (no personalised ads without a consent record).
+    console.warn('consent check failed; requesting ads with SDK defaults', error);
+    mayRequestAds = true;
+  }
 
+  try {
     await AdMob.initialize({
       initializeForTesting: useTestAds(),
       maxAdContentRating: MaxAdContentRating.Teen,
     });
-
     ready = true;
   } catch (error) {
-    // A failed consent or init must never block play. The game simply runs
-    // without ads until the next launch.
+    // A failed start-up must never block play. The game simply runs without
+    // ads until the next launch.
     console.warn('AdMob unavailable; continuing without ads', error);
-    mayRequestAds = false;
+    ready = false;
   }
 }
 

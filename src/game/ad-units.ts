@@ -29,9 +29,8 @@ export const TEST_UNITS: AdUnits = {
 /**
  * The real units for this app.
  *
- * The rewarded unit is configured but not yet reachable: no placement in the
- * game calls showRewarded(), so it will report zero impressions until an
- * opt-in reward button exists. That is expected, not a misconfiguration.
+ * The rewarded unit backs the daily gift's "watch an ad to keep your day"
+ * button, the only opt-in ad in the game.
  */
 export const LIVE_UNITS: AdUnits = {
   interstitial: 'ca-app-pub-5852720871132319/8787295239',
