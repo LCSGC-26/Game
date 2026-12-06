@@ -16,8 +16,8 @@ an ephemeral container, so this file is the handover.
 - AdMob showed "Limited ad serving": the app is now linked to its Play
   listing, and the listing's Website is set to https://lcsgc-26.github.io
   (app-ads.txt is live there and correct). Verification fails only because
-  Google has not crawled the site yet (up to 7 days). **Around 8 December:**
-  AdMob > Apps > Glazeway > App settings > Verify app > Check for updates.
+  Google had not crawled the site yet. **6 December: AdMob shows Glazeway
+  as Verified and Ready**, so ads now serve without the limit.
 
 ## 1.3.0 (18 November 2026): obstacles and cosmetics, built, not yet on a phone
 
