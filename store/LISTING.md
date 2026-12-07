@@ -30,73 +30,73 @@ November 2026).*
 ```
 Slide every block out through a gate of its own colour.
 
-That's the whole game. Blocks block each other, so the order you move them in
-is the puzzle. No timers counting down at you. No lives to wait for. No level
-you cannot finish.
+That's the whole game. Blocks block each other, so the order you move them in is the puzzle. No timers counting down at you. No lives to wait for. No level you cannot finish.
 
-EVERY LEVEL CAN BE SOLVED — AND WE CAN PROVE IT
+Glazeway is a calm sliding block puzzle and colour sort brain teaser, made to play offline at your own pace.
 
-Most block puzzles generate a board and hope. We build each one backwards from
-a finished position, then check it with a solver before it ever reaches you.
-The "par" number next to your move count is a real solution we have on file,
-not a guess. If a level could not be beaten, it would never have shipped.
+EVERY LEVEL CAN BE SOLVED, AND WE CAN PROVE IT
+
+Most block puzzles generate a board and hope. We build each one backwards from a finished position, then check it with a solver before it ever reaches you. The "par" number next to your move count is a real solution we have on file, not a guess. If a level could not be beaten, it would never have shipped.
 
 HINTS ARE FREE. ALL OF THEM.
 
-Undo is free and unlimited. Restart is free. Hints are free, and they work out
-the next best move from wherever you actually are — not from where the game
-wishes you were. Nothing that helps you finish a puzzle costs coins, and
-nothing is ever locked behind a purchase.
+Undo is free and unlimited. Restart is free. Hints are free, and they work out the next best move from wherever you actually are, not from where the game wishes you were. Nothing that helps you finish a puzzle costs coins, and nothing is ever locked behind a purchase.
 
 NO PRESSURE MECHANICS
 
-No countdown timers. No lives or energy to refill. No "you failed" screen. A
-puzzle waits exactly as long as you do, and every level you clear is saved, so
-you can stop whenever you like.
+No countdown timers. No lives or energy to refill. No "you failed" screen. A puzzle waits exactly as long as you do, and every level you clear is saved, so you can stop whenever you like.
 
-ABOUT ADS — OUR PROMISES, IN THE APP
+ABOUT ADS: OUR PROMISES, IN THE APP
 
 Every promise below is written into the game itself, on the Promises screen:
 
 • No ad will ever interrupt a puzzle you are solving
 • No ad will ever play when you finish a level
 • No ads at all until after level 10
-• After that, at most one ad per four levels, and never twice within three
-  minutes
-• The only ad you can choose to watch keeps your daily gift streak after one
-  missed day, and saying no costs nothing else
+• After that, at most one ad per four levels, and never twice within three minutes
+• The only ad you can choose to watch keeps your daily gift streak after one missed day, and saying no costs nothing else
 • Hints, undo and restart are always free
-• Coins buy themes, friends, glazes and effects, never anything you need to
-  finish a level
+• Coins buy themes, friends, glazes and effects, never anything you need to finish a level
 
 SOMETHING NEW EVERY DAY
 
-The Daily Kiln is a fresh puzzle each day, the same for everyone, with streak
-badges from 7 days all the way past a year. Open the kiln once a day for a
-gift, and on day 7 a new friend moves into the village. The Potter's Ledger
-has 39 goals that pay coins, and every chapter you finish fires a pot for your
-shelf, glazed gold if you match par on every level.
+The Daily Kiln is a fresh puzzle each day, the same for everyone, with streak badges from 7 days all the way past a year. Open the kiln once a day for a gift, and on day 7 a new friend moves into the village. The Potter's Ledger has 39 goals that pay coins, and every chapter you finish fires a pot for your shelf, glazed gold if you match par on every level.
 
 200 SOLVER-CHECKED LEVELS
 
-The difficulty curve climbs and then deliberately levels off. Later puzzles
-stay hard, but they never tip over into the unbeatable walls that make people
-delete this kind of game.
+The difficulty curve climbs and then deliberately levels off. Later puzzles stay hard, but they never tip over into the unbeatable walls that make people delete this kind of game.
 
-PLAYS ANYWHERE
+PLAYS ANYWHERE, EVEN OFFLINE
 
-Works completely offline. No account, no sign-in, nothing uploaded. Themes,
-village friends, tile glazes and exit effects to unlock with the coins you
-earn by playing.
+Works completely offline. No account, no sign-in, nothing uploaded. Themes, village friends, tile glazes and exit effects to unlock with the coins you earn by playing.
 
 BUILT TO BE READABLE
 
-Block colours come from a colour-blind-safe palette, and you can turn on
-shapes so colour is never the only thing telling you where a block goes. A
-reduce-motion setting stops every animation.
+Block colours come from a colour-blind-safe palette, and you can turn on shapes so colour is never the only thing telling you where a block goes. A reduce-motion setting stops every animation.
 ```
-*About 2,690 characters. Every claim here was checked against the code on 13
-November 2026; re-check when a feature changes.*
+*About 2,800 characters. Every claim here was checked against the code on 13
+November 2026; re-check when a feature changes. 7 December 2026: added the
+search phrases "sliding block puzzle", "colour sort", "brain teaser" and
+"offline", and took out the em dashes. Never name another game here: Play's
+metadata policy bans other apps' names in a listing. Paragraphs are kept on
+one line each, because Play shows every line break, so hard-wrapped text
+broke mid-sentence on phones.*
+
+## US English listing (en-US)
+
+Added 7 December 2026 so US players, who search "color", see American
+spelling. It is the listing above with every "colour" changed to "color":
+app name `Glazeway: Color Block Puzzle` (28), short description `Slide color
+blocks out through matching gates. 200 levels and a daily puzzle.` (77).
+Graphics fall back to the default (en-AU) ones. **Update it whenever the
+en-AU text changes.**
+
+## Store listing experiments: not yet
+
+Checked 7 December 2026: Play estimated 32,689 install clicks to find a
+winner, and the listing gets about 18 a month. Revisit at a few thousand
+visitors a month. A running experiment also locks the text it tests, which
+would block listing edits in the meantime.
 
 ---
 
