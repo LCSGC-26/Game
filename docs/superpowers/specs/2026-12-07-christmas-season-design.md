@@ -1,6 +1,6 @@
 # Christmas season (1.3.5) design
 
-Agreed with the owner on 7 December 2026.
+Agreed with the owner on 7 December 2026 (approved with the snowman added).
 
 ## Why
 
@@ -14,7 +14,7 @@ content), and that adds a few coin purchases. It has to ship as 1.3.5 by about
 - The game feels like Christmas all December, then quietly goes back to
   normal on 1 January.
 - A free festive tray that is the headline of the Play event.
-- New December-only shop items: two friends, a glaze, a rim and an effect.
+- New December-only shop items: three friends, a glaze, a rim and an effect.
 - Anyone who claims or buys a Christmas item keeps it forever and can use it
   all year.
 
@@ -82,12 +82,13 @@ content), and that adds a few coin purchases. It has to ship as 1.3.5 by about
 | Snow puff | exit effect | 150 | A small puff of white snowflakes at the gate, drifting down and fading in under a second. Respects reduce motion. |
 | Ginger the Gingerbread Man | friend | 250 | Iced gingerbread biscuit with gumdrop buttons. Home: Snowy Peaks (chapter 8). |
 | Santa | friend | 350 | Round, jolly, sack over shoulder. Home: Snowy Peaks (chapter 8). |
+| Frost the Snowman | friend | 300 | Three snowballs, coal buttons, carrot nose, knitted scarf and a twig arm. Home: Snowy Peaks (chapter 8). Added by the owner on 7 December. |
 
 - The Hearth tray shows a "Claim" button at price 0. Claiming adds it to
   `unlockedThemes`. Unclaimed after December, it disappears until next
   December.
 - Ids: `hearth`, `frosted`, `candy-cane`, `snow-puff`, `gingerbread`,
-  `santa`.
+  `santa`, `snowman`.
 
 ### December decorations (automatic, nothing to buy)
 
@@ -120,7 +121,7 @@ content), and that adds a few coin purchases. It has to ship as 1.3.5 by about
   Christmas Kiln background.
 - **Cut line if 12 December gets tight:** Hearth tray and Christmas Kiln
   ship first (the Play event needs them), then rim and glaze, then Snow puff,
-  then the two friends, then map trees and decorations. Anything that misses
+  then the three friends, then map trees and decorations. Anything that misses
   1.3.5 follows in 1.3.6 within December.
 - **Hearth claim:** a price-0 theme claimed only through its Claim button;
   claiming is permanent, so a selected Hearth never becomes unavailable.
