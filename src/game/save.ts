@@ -11,6 +11,7 @@
 import { HEATS, type Heat } from '../engine/generator.ts';
 import { PACK_VERSION } from './pack-history.ts';
 import { defaultDaily, defaultGift, type DailyState, type GiftState } from './daily.ts';
+import { defaultReviewState, type ReviewState } from './review.ts';
 
 const STORAGE_KEY = 'colourjam.save.v1';
 
@@ -72,6 +73,8 @@ export interface SaveData {
   ownedWinEffects: string[];
   /** First-sighting tip cards already shown (obstacle ids). */
   tipsSeen: string[];
+  /** In-app review asks so far (see review.ts). */
+  review: ReviewState;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -112,6 +115,7 @@ export function defaultSave(): SaveData {
     ownedRims: [],
     ownedWinEffects: [],
     tipsSeen: [],
+    review: defaultReviewState(),
   };
 }
 
@@ -236,7 +240,13 @@ export function reconcile(raw: unknown): SaveData {
     ownedRims: [...new Set(strings(raw.ownedRims))],
     ownedWinEffects: [...new Set(strings(raw.ownedWinEffects))],
     tipsSeen: [...new Set(strings(raw.tipsSeen))],
+    review: reconcileReview(raw.review),
   };
+}
+
+function reconcileReview(raw: unknown): ReviewState {
+  if (!isRecord(raw)) return defaultReviewState();
+  return { asks: whole(raw.asks) ?? 0, lastAskedMs: whole(raw.lastAskedMs) ?? 0 };
 }
 
 export function load(): SaveData {

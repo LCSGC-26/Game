@@ -102,6 +102,14 @@ would block listing edits in the meantime.
 
 ## Release notes (500 characters max)
 
+1.3.4:
+
+```
+After you fire a chapter's pot, Google Play may now ask if you'd like to
+rate the game. It only appears back on the menu, never during a puzzle,
+and at most a few times ever.
+```
+
 1.3.3:
 
 ```

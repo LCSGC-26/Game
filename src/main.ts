@@ -77,6 +77,8 @@ import { generateLevel } from './engine/generator.ts';
 import { maxSlide } from './engine/board.ts';
 import type { Dir, Level } from './engine/types.ts';
 import type { Chapter } from './game/chapters.ts';
+import { mayAskForReview, recordReviewAsk } from './game/review.ts';
+import { requestReview } from './game/review-native.ts';
 
 type ScreenId = 'home' | 'levels' | 'game' | 'themes' | 'settings' | 'promises' | 'daily' | 'goals' | 'shelf';
 
@@ -1225,6 +1227,9 @@ const drag = new DragController(
   },
 );
 
+/** A chapter's pot was just fired; ask for a rating back on the menu (review.ts). */
+let reviewPending = false;
+
 function checkComplete(): void {
   if (!session || !session.isComplete()) return;
   if (dailyDay === null && currentLevelId === 1) endTutorial();
@@ -1239,8 +1244,11 @@ function checkComplete(): void {
   const previousBest = records[currentLevelId];
   // Coins are paid once per level number, on the first clear at any heat.
   const alreadyCleared = isCleared(saveData, currentLevelId);
+  const chapter = chapterOf(currentLevelId);
+  const potBefore = potState(chapter);
 
   if (previousBest === undefined || moves < previousBest) records[currentLevelId] = moves;
+  if (potBefore === 'empty' && potState(chapter) !== 'empty') reviewPending = true;
   if (currentLevelId >= saveData.highestUnlocked && currentLevelId < LEVEL_COUNT) {
     saveData.highestUnlocked = currentLevelId + 1;
   }
@@ -1524,6 +1532,14 @@ function leaveLevel(to: ScreenId = 'home'): void {
   $('overlay-win').hidden = true;
   screenStack = ['home'];
   showScreen(to, { push: to !== 'home' });
+
+  // Never on the same return as an ad: the ask waits for the next one.
+  if (mayAskForReview(saveData.review, { chapterJustFired: reviewPending, adShown: shouldAd }, now)) {
+    saveData.review = recordReviewAsk(saveData.review, now);
+    persist();
+    window.setTimeout(() => void requestReview(), 700);
+  }
+  if (!shouldAd) reviewPending = false;
 }
 
 function showHint(): void {
