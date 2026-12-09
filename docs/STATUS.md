@@ -3,6 +3,20 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
+## 1.3.5 (10 December 2026): Christmas season, built, not uploaded
+
+versionCode 12. Everything in docs/superpowers/specs/2026-12-07-christmas-season-design.md:
+the free Hearth tray, Frosted glaze, Candy cane rim, Snow puff exit effect,
+and three shop friends in Snowy Peaks (Ginger 250, Frost 300, Santa 350).
+src/game/season.ts sells them 1 to 31 December on the device clock; owned
+items stay usable all year. In December the maps get decorated trees and a
+present or wreath beside owned friends, the companion gets a present, and
+the Daily Kiln becomes the Christmas Kiln with its own background.
+Checked in the browser preview (screenshots in marketing/christmas/), not
+yet on a phone. The signed bundle is built and jar-verified. Not uploaded
+to Play, and the "Christmas at Glazeway" promotional event is not created:
+both wait for the owner's go-ahead. 1.3.4 was still in review when this was built.
+
 ## Production (4 December 2026): 1.3.2 sent for review
 
 - 30 November: 1.3.2 (versionCode 9, Fourteen SDK removed) published on the

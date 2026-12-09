@@ -745,14 +745,14 @@ function drawGlazeLayer(
     fillPill(ctx, b, 0.13, 0.3, 0.26, 0.09, 'rgba(255,255,255,0.22)');
     const frost = tint(base, 0.78);
     const edge = withAlpha(shade(base, 0.2), 0.35);
-    const band = cell * 0.15;
-    const drip = cell * 0.055;
+    const band = inset + cell * 0.17;
+    const drip = cell * 0.075;
     for (const c of cells) {
       if (cells.some((o) => o.x === c.x && o.y === c.y - 1)) continue;
       const x0 = vp.originX + c.x * cell + dx;
       const y0 = vp.originY + c.y * cell + dy;
       // Drip positions are fixed per cell, so the frost holds still.
-      const offsets = (c.x + c.y + block.id) % 2 === 0 ? [0.22, 0.5, 0.8] : [0.32, 0.66];
+      const offsets = (c.x + c.y + block.id) % 2 === 0 ? [0.3, 0.68] : [0.42];
       for (const pass of [edge, frost]) {
         const lift = pass === edge ? cell * 0.018 : 0;
         ctx.fillStyle = pass;

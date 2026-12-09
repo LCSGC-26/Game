@@ -1759,6 +1759,32 @@ hr {
   display: none;
 }
 
+/* December only: a present at the companion's feet, and decorations on the maps. */
+.companion-gift {
+  position: absolute;
+  transform: translateX(-50%);
+  object-fit: contain;
+  object-position: bottom;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.companion-gift[hidden] {
+  display: none;
+}
+
+.map-tree {
+  position: absolute;
+  width: 9%;
+  transform: translate(-50%, -92%);
+}
+
+.map-gift {
+  position: absolute;
+  width: 6%;
+  transform: translate(-50%, -88%);
+}
+
 .tip-card {
   text-align: left;
 }

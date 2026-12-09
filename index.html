@@ -37,7 +37,7 @@
             <div class="pill-pair">
               <button class="pill pill-sweet pill-daily" style="--candy: #ffb38a; --candy-deep: #d9723e" id="btn-daily">
                 <img class="pill-icon" id="home-daily-icon" alt="" />
-                Daily Kiln<span class="pill-note" id="home-daily-note"></span>
+                <span id="home-daily-name">Daily Kiln</span><span class="pill-note" id="home-daily-note"></span>
               </button>
               <button class="pill pill-sweet" style="--candy: #d7c2ff; --candy-deep: #9473d6" id="btn-goals">
                 Goals<span class="pill-dot" id="home-goals-dot" hidden></span>
@@ -115,6 +115,7 @@
         <div class="board-wrap">
           <canvas id="board" aria-label="Puzzle board"></canvas>
           <img class="companion" id="companion" alt="" hidden />
+          <img class="companion-gift" id="companion-gift" alt="" hidden />
           <!-- Level 1 tutorial: a fingertip showing the swipe, and one line of help. -->
           <div class="coach-hand" id="coach-hand" aria-hidden="true" hidden></div>
           <div class="coach" id="coach" role="status" hidden>
@@ -212,7 +213,7 @@
       <section class="screen" id="screen-daily" hidden>
         <header class="bar">
           <button class="icon-btn" data-back aria-label="Back">←</button>
-          <h2>Daily Kiln</h2>
+          <h2 id="daily-heading">Daily Kiln</h2>
           <span class="coins" id="daily-coins"></span>
         </header>
         <div class="panel daily-panel">

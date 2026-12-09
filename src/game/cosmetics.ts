@@ -25,7 +25,7 @@ export const GLAZES: GlazeInfo[] = [
   { id: 'speckled', name: 'Speckled', price: 250, blurb: 'Fired clay with tiny iron flecks.' },
   { id: 'crackle', name: 'Crackle', price: 300, blurb: 'Fine hairline cracks, like old crazed glaze.' },
   { id: 'matte', name: 'Matte', price: 350, blurb: 'No shine. Soft, unglazed clay.' },
-  { id: 'frosted', name: 'Frosted', price: 250, blurb: 'A matte finish with a rim of frost along the top of each tile.', season: 'christmas' },
+  { id: 'frosted', name: 'Frosted', price: 250, blurb: 'A soft satin finish with a cap of snow along the top of each tile.', season: 'christmas' },
 ];
 
 export type EffectId = 'kiln-puff' | 'petals' | 'glaze-splash' | 'sparks' | 'steam' | 'spinning-pot' | 'snow-puff';

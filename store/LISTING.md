@@ -102,6 +102,18 @@ would block listing edits in the meantime.
 
 ## Release notes (500 characters max)
 
+1.3.5:
+
+```
+Christmas at Glazeway, all through December. Claim the free Hearth tray,
+play the daily puzzle as the Christmas Kiln, and find a Frosted glaze, a
+Candy cane rim, a Snow puff effect and three new friends in the shop:
+Ginger the Gingerbread Man, Frost the Snowman and Santa. They leave the
+shop after 31 December, but anything you get is yours to keep.
+```
+
+The en-US notes use the same text: it has no Australian-only spellings.
+
 1.3.4:
 
 ```

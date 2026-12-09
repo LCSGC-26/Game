@@ -29,6 +29,7 @@ import {
   type Viewport,
 } from './game/render.ts';
 import { BLOCK_COLOURS, THEMES, themeById } from './game/theme.ts';
+import { isChristmasSeason, listedInShop, type Season } from './game/season.ts';
 import { Particles } from './game/particles.ts';
 import { AD_PROMISES, mayShowInterstitial, noopAdProvider, type AdProvider } from './game/ads.ts';
 import { admobProvider, adsAvailable, initialiseAds } from './game/ads-native.ts';
@@ -230,6 +231,7 @@ function renderHome(): void {
   if (sub) sub.textContent = saveData.highestUnlocked > 1 ? `Level ${saveData.highestUnlocked}` : '';
   const day = today();
   const streak = currentStreak(saveData.daily, day);
+  $('home-daily-name').textContent = dailyName();
   $('home-daily-note').textContent = clearedToday(saveData.daily, day)
     ? `${streak}-day streak ✓`
     : streak > 0
@@ -428,6 +430,22 @@ function shopAction(opts: {
   return action;
 }
 
+/**
+ * The rows a shop tab shows: seasonal items only in season (or once owned),
+ * and in season they come first, so the Christmas things are easy to find.
+ */
+function shopItems<T extends { season?: Season }>(items: T[], owned: (item: T) => boolean): T[] {
+  const now = new Date();
+  const shown = items.filter((item) => listedInShop(item, owned(item), now));
+  if (!isChristmasSeason(now)) return shown;
+  return [...shown.filter((i) => i.season), ...shown.filter((i) => !i.season)];
+}
+
+/** A short note on a seasonal row while it is on sale. */
+function seasonNote(item: { season?: Season }, owned: boolean): string {
+  return item.season && !owned ? 'December only.' : '';
+}
+
 function renderShop(): void {
   const list = $('theme-list');
   list.textContent = '';
@@ -445,7 +463,7 @@ function renderShop(): void {
   };
 
   if (shopTab === 'themes') {
-    for (const theme of THEMES) {
+    for (const theme of shopItems(THEMES, (t) => saveData.unlockedThemes.includes(t.id))) {
       const swatches = document.createElement('div');
       swatches.className = 'swatches';
       for (const colour of [theme.backdrop, theme.tray, theme.floor, theme.rim]) {
@@ -458,8 +476,9 @@ function renderShop(): void {
         saveData.settings.theme = theme.id;
         applyTheme();
       };
+      const themeOwned = saveData.unlockedThemes.includes(theme.id);
       const action = shopAction({
-        owned: saveData.unlockedThemes.includes(theme.id),
+        owned: themeOwned,
         active: saveData.settings.theme === theme.id,
         price: theme.price,
         onUse: () => {
@@ -472,13 +491,16 @@ function renderShop(): void {
           done(`${theme.name} unlocked`);
         },
       });
-      list.append(shopRow(swatches, theme.name, '', action));
+      // A free seasonal tray is claimed, not bought.
+      if (!themeOwned && theme.price === 0) action.textContent = 'Claim free';
+      const note = seasonNote(theme, themeOwned);
+      list.append(shopRow(swatches, theme.name, note ? `A Christmas tray. Free to keep. ${note}` : '', action));
     }
     return;
   }
 
   if (shopTab === 'characters') {
-    for (const c of CHARACTERS) {
+    for (const c of shopItems(CHARACTERS, (f) => saveData.characters.includes(f.id))) {
       const art = document.createElement('img');
       art.className = 'shop-figure';
       art.src = characterSideUrl(c.id);
@@ -518,7 +540,8 @@ function renderShop(): void {
         });
         if (owned) action.textContent = 'Bring along';
       }
-      const blurb = owned || c.price > 0 ? c.blurb : `${c.blurb} Arrives with a day 7 gift.`;
+      const base = owned || c.price > 0 ? c.blurb : `${c.blurb} Arrives with a day 7 gift.`;
+      const blurb = [base, seasonNote(c, owned)].filter(Boolean).join(' ');
       list.append(shopRow(art, c.name, blurb, action));
     }
     return;
@@ -526,13 +549,15 @@ function renderShop(): void {
 
   /** One cosmetic row: the same buy / use / in-use flow for every category. */
   const cosmeticRow = (
-    item: { id: string; name: string; price: number; blurb: string },
+    item: { id: string; name: string; price: number; blurb: string; season?: Season },
     ownedList: string[],
     current: string,
     select: () => void,
   ): void => {
+    const owned = item.price === 0 || ownedList.includes(item.id);
+    if (!listedInShop(item, owned, new Date())) return;
     const action = shopAction({
-      owned: item.price === 0 || ownedList.includes(item.id),
+      owned,
       active: current === item.id,
       price: item.price,
       onUse: () => {
@@ -545,7 +570,8 @@ function renderShop(): void {
         done(`${item.name} unlocked`);
       },
     });
-    list.append(shopRow(null, item.name, item.blurb, action));
+    const note = seasonNote(item, owned);
+    list.append(shopRow(null, item.name, note ? `${item.blurb} ${note}` : item.blurb, action));
   };
   const heading = (text: string): void => {
     const h = document.createElement('div');
@@ -556,7 +582,7 @@ function renderShop(): void {
 
   if (shopTab === 'glazes') {
     const current = glazeById(saveData.settings.glaze).id;
-    for (const item of GLAZES) {
+    for (const item of shopItems(GLAZES, (g) => saveData.ownedGlazes.includes(g.id))) {
       cosmeticRow(item, saveData.ownedGlazes, current, () => {
         saveData.settings.glaze = item.id;
         invalidateStaticLayer();
@@ -567,7 +593,7 @@ function renderShop(): void {
 
   if (shopTab === 'rims') {
     const current = rimById(saveData.settings.rim).id;
-    for (const item of RIMS) {
+    for (const item of shopItems(RIMS, (r) => saveData.ownedRims.includes(r.id))) {
       cosmeticRow(item, saveData.ownedRims, current, () => {
         saveData.settings.rim = item.id;
         invalidateStaticLayer();
@@ -577,7 +603,7 @@ function renderShop(): void {
   }
 
   const currentEffect = effectById(saveData.settings.effect).id;
-  for (const item of EFFECTS) {
+  for (const item of shopItems(EFFECTS, (e) => saveData.ownedEffects.includes(e.id))) {
     cosmeticRow(item, saveData.ownedEffects, currentEffect, () => {
       saveData.settings.effect = item.id;
     });
@@ -642,6 +668,7 @@ const MONTHS = [
 ];
 
 function renderDaily(): void {
+  $('daily-heading').textContent = dailyName();
   const day = today();
   const state = saveData.daily;
   const streak = currentStreak(state, day);
@@ -918,8 +945,8 @@ function completeDaily(day: number, stars: number, moves: number): void {
   celebrate();
 
   const streak = result.state.streak;
-  $('win-title').textContent = 'Daily Kiln fired';
-  $('btn-win-levels').textContent = 'Daily Kiln';
+  $('win-title').textContent = `${dailyName()} fired`;
+  $('btn-win-levels').textContent = dailyName();
   fillStars(stars);
   $('win-detail').textContent = result.firstToday
     ? `Solved in ${moves} moves. ${streak} ${streak === 1 ? 'day' : 'days'} in a row.`
@@ -1021,6 +1048,7 @@ function placeFriends(chapter: Chapter): void {
   const layer = $('map-friends');
   layer.textContent = '';
   const here = CHARACTERS.filter((c) => c.homeChapter === chapter.n && saveData.characters.includes(c.id));
+  const christmas = isChristmasSeason(new Date());
   here.forEach((c, i) => {
     // Spread them along the road, standing on the open side of a tile.
     const [x, y] = chapter.nodes[Math.min(CHAPTER_SIZE - 1, 3 + i * 7)];
@@ -1032,7 +1060,36 @@ function placeFriends(chapter: Chapter): void {
     img.style.left = `${((x + side * 46) / chapter.width) * 100}%`;
     img.style.top = `${((y + 8) / chapter.height) * 100}%`;
     layer.append(img);
+    // December: a present or a wreath at their feet, on the side away from the road.
+    if (christmas) {
+      layer.append(mapDecoration(chapter, i % 2 === 0 ? 'present' : 'wreath', x + side * 70, y + 8, 'map-gift'));
+    }
   });
+  if (christmas) {
+    // Three decorated fir trees along the road, beside the first, ninth and last tile.
+    for (const node of [0, 8, CHAPTER_SIZE - 1]) {
+      const [x, y] = chapter.nodes[node];
+      const side = x < chapter.width / 2 ? 1 : -1;
+      layer.append(mapDecoration(chapter, 'tree', x + side * 52, y - 6, 'map-tree'));
+    }
+  }
+}
+
+/** One December decoration on a chapter map, positioned in map units. */
+function mapDecoration(
+  chapter: Chapter,
+  kind: 'tree' | 'present' | 'wreath',
+  x: number,
+  y: number,
+  className: string,
+): HTMLImageElement {
+  const img = document.createElement('img');
+  img.className = className;
+  img.src = `${import.meta.env.BASE_URL}depth/xmas-${kind}.svg`;
+  img.alt = '';
+  img.style.left = `${(x / chapter.width) * 100}%`;
+  img.style.top = `${(y / chapter.height) * 100}%`;
+  return img;
 }
 
 /** The chosen companion beside the board, or nobody. */
@@ -1046,6 +1103,10 @@ function placeCompanion(): void {
     if (img.getAttribute('src') !== url) img.src = url;
     img.alt = `${friend.name} keeps you company`;
   }
+  // December: a small present at the companion's feet.
+  const gift = $<HTMLImageElement>('companion-gift');
+  gift.hidden = !friend || !isChristmasSeason(new Date());
+  if (!gift.hidden && !gift.getAttribute('src')) gift.src = `${import.meta.env.BASE_URL}depth/xmas-present.svg`;
   positionCompanion();
 }
 
@@ -1064,6 +1125,14 @@ function positionCompanion(): void {
   img.style.left = `${viewport.originX + (session.level.width * viewport.cell) / 2}px`;
   // Feet rest on the rim's outer edge, clear of any gate set into it.
   img.style.top = `${trayTop + 3 - height}px`;
+  const gift = $<HTMLImageElement>('companion-gift');
+  if (!gift.hidden) {
+    const size = Math.round(height * 0.42);
+    gift.style.width = `${size}px`;
+    gift.style.height = `${size}px`;
+    gift.style.left = `${viewport.originX + (session.level.width * viewport.cell) / 2 + height * 0.55}px`;
+    gift.style.top = `${trayTop + 3 - size}px`;
+  }
 }
 
 /* --------------------------------------------------------------------- game */
@@ -1314,11 +1383,20 @@ function startLevel(id: number): void {
   beginSession(level, chapterOf(id));
 }
 
+/** The Daily Kiln's name: it becomes the Christmas Kiln through December. */
+function dailyName(): string {
+  return isChristmasSeason(new Date()) ? 'Christmas Kiln' : 'Daily Kiln';
+}
+
 /** Puts a board on screen over a chapter's scenery, so the map's places carry on into play. */
 function beginSession(level: Level, chapter: Chapter): void {
   // Made absolute: a relative url() in a custom property resolves against the
   // stylesheet that uses it, which in the build is assets/, not the page.
-  const background = new URL(backgroundUrl(chapter), document.baseURI).href;
+  const scenery =
+    dailyDay !== null && isChristmasSeason(new Date())
+      ? `${import.meta.env.BASE_URL}maps/christmas-background.svg`
+      : backgroundUrl(chapter);
+  const background = new URL(scenery, document.baseURI).href;
   $('screen-game').style.setProperty('--chapter-bg', `url("${background}")`);
   session = new Session(level);
   placeCompanion();
@@ -1739,6 +1817,9 @@ function boot(): void {
     if (document.visibilityState !== 'visible') return;
     invalidateStaticLayer();
     requestDraw();
+    // The month may have turned while the app was away: re-read the season.
+    const top = screenStack[screenStack.length - 1];
+    if (top === 'themes' || top === 'levels' || top === 'daily') showScreen(top, { push: false });
   });
 
   exposeTestHook();
