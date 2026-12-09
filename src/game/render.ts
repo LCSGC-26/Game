@@ -739,6 +739,33 @@ function drawGlazeLayer(
       }
     }
     ctx.stroke();
+  } else if (glaze === 'frosted') {
+    // A soft satin face, then a band of frost along every top edge, in a pale
+    // tint of the tile's own colour, with a few rounded drips hanging off it.
+    fillPill(ctx, b, 0.13, 0.3, 0.26, 0.09, 'rgba(255,255,255,0.22)');
+    const frost = tint(base, 0.78);
+    const edge = withAlpha(shade(base, 0.2), 0.35);
+    const band = cell * 0.15;
+    const drip = cell * 0.055;
+    for (const c of cells) {
+      if (cells.some((o) => o.x === c.x && o.y === c.y - 1)) continue;
+      const x0 = vp.originX + c.x * cell + dx;
+      const y0 = vp.originY + c.y * cell + dy;
+      // Drip positions are fixed per cell, so the frost holds still.
+      const offsets = (c.x + c.y + block.id) % 2 === 0 ? [0.22, 0.5, 0.8] : [0.32, 0.66];
+      for (const pass of [edge, frost]) {
+        const lift = pass === edge ? cell * 0.018 : 0;
+        ctx.fillStyle = pass;
+        ctx.beginPath();
+        ctx.rect(x0, y0, cell, band + lift);
+        for (const f of offsets) {
+          const px = x0 + f * cell;
+          ctx.moveTo(px + drip, y0 + band + lift);
+          ctx.arc(px, y0 + band + lift, drip, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
   } else if (glaze === 'matte') {
     // No shine: a pressed-in inset, dark on the top-left, light on the bottom-right.
     const sh = Math.max(1.4, cell * 0.04);

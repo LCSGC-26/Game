@@ -36,6 +36,7 @@ const EFFECT_MS: Record<EffectId, number> = {
   sparks: 380,
   steam: 720,
   'spinning-pot': 520,
+  'snow-puff': 560,
 };
 const MAX_EXIT_EFFECTS = 12;
 
@@ -204,7 +205,7 @@ export class Particles {
       under: shade(colour, effect === 'glaze-splash' ? 0.4 : 0.35),
       face: tint(colour, 0.12),
       glint: tint(colour, effect === 'glaze-splash' ? 0.65 : 0.6),
-      petals: effect === 'petals' ? buildPetals(seed, rotDeg) : [],
+      petals: effect === 'petals' || effect === 'snow-puff' ? buildPetals(seed, rotDeg) : [],
       drops: effect === 'glaze-splash' ? buildDrops(seed, rotDeg) : [],
       sparks: effect === 'sparks' ? buildSparks(seed, rotDeg) : [],
       wisps: effect === 'steam' ? buildWisps(seed) : [],
@@ -323,6 +324,31 @@ export class Particles {
         ctx.arc(px, py, r, 0, TAU);
         ctx.fill();
       }
+    } else if (fx.kind === 'snow-puff') {
+      // Soft round clumps of snow thrown out of the gate, settling as they fade.
+      const D = 560;
+      for (let i = 0; i < fx.petals.length; i++) {
+        const p = fx.petals[i];
+        if (t < p.delay) continue;
+        const lp = clamp01((t - p.delay) / (D - p.delay));
+        const e = easeOut(lp);
+        const a = 1 - clamp01((lp - 0.55) / 0.45);
+        if (a <= 0.01) continue;
+        const ang = (p.angle * Math.PI) / 180;
+        const px = fx.x + Math.cos(ang) * p.dist * 0.9 * e * k;
+        const py = fx.y + Math.sin(ang) * p.dist * 0.9 * e * k + 18 * lp * lp * k;
+        const r = (i % 3 === 0 ? 4.4 : 3) * k * (1 - 0.25 * lp);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#c9d4e3';
+        ctx.beginPath();
+        ctx.arc(px, py + 1.1 * k, r, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     } else if (fx.kind === 'petals') {
       const D = 480;
       for (const p of fx.petals) {

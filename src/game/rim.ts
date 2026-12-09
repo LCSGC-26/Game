@@ -331,6 +331,10 @@ export function drawRimStatic(
     under = '#050505';
     body = '#161515';
     lit = '#34312f';
+  } else if (rim === 'candy-cane') {
+    under = '#b7aea4';
+    body = '#f6f1ea';
+    lit = '#ffffff';
   } else {
     under = '#7f9889';
     body = '#b7ccbc';
@@ -345,6 +349,26 @@ export function drawRimStatic(
   if (rim === 'celadon') {
     // A soft, broader sheen where the glaze pooled.
     strokeBand(ctx, g, Math.max(1.5, g.band * 0.42), withAlpha(tint(body, 0.7), 0.35), 0, -g.band * 0.14);
+  }
+
+  if (rim === 'candy-cane') {
+    // Red stripes wound round the band at 45 degrees, flat fills only.
+    ctx.save();
+    bandRingPath(ctx, g);
+    ctx.clip('evenodd');
+    const pitch = Math.max(8, g.band * 2.4);
+    const stripe = pitch * 0.42;
+    ctx.strokeStyle = '#c8283c';
+    ctx.lineWidth = stripe;
+    ctx.beginPath();
+    for (let d = -g.h; d < g.w + g.h; d += pitch) {
+      ctx.moveTo(g.x + d, g.y + g.h + 2);
+      ctx.lineTo(g.x + d + g.h + 4, g.y - 2);
+    }
+    ctx.stroke();
+    // Keep the crown highlight on top of the stripes, so it still reads as a glazed band.
+    ctx.restore();
+    strokeBand(ctx, g, Math.max(1, g.band * 0.18), withAlpha('#ffffff', 0.55), 0, -g.band * 0.2);
   }
 
   if (rim === 'raku') {

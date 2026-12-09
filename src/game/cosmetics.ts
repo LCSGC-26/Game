@@ -5,13 +5,17 @@
  * parameter properties here (Node strips types in tests).
  */
 
-export type GlazeId = 'gloss' | 'speckled' | 'crackle' | 'matte';
+import type { Season } from './season.ts';
+
+export type GlazeId = 'gloss' | 'speckled' | 'crackle' | 'matte' | 'frosted';
 
 export interface GlazeInfo {
   id: GlazeId;
   name: string;
   price: number;
   blurb: string;
+  /** Sold only in this season; kept for good once bought. */
+  season?: Season;
 }
 
 export const DEFAULT_GLAZE: GlazeId = 'gloss';
@@ -21,15 +25,18 @@ export const GLAZES: GlazeInfo[] = [
   { id: 'speckled', name: 'Speckled', price: 250, blurb: 'Fired clay with tiny iron flecks.' },
   { id: 'crackle', name: 'Crackle', price: 300, blurb: 'Fine hairline cracks, like old crazed glaze.' },
   { id: 'matte', name: 'Matte', price: 350, blurb: 'No shine. Soft, unglazed clay.' },
+  { id: 'frosted', name: 'Frosted', price: 250, blurb: 'A matte finish with a rim of frost along the top of each tile.', season: 'christmas' },
 ];
 
-export type EffectId = 'kiln-puff' | 'petals' | 'glaze-splash' | 'sparks' | 'steam' | 'spinning-pot';
+export type EffectId = 'kiln-puff' | 'petals' | 'glaze-splash' | 'sparks' | 'steam' | 'spinning-pot' | 'snow-puff';
 
 export interface EffectInfo {
   id: EffectId;
   name: string;
   price: number;
   blurb: string;
+  /** Sold only in this season; kept for good once bought. */
+  season?: Season;
 }
 
 export const DEFAULT_EFFECT: EffectId = 'kiln-puff';
@@ -41,6 +48,7 @@ export const EFFECTS: EffectInfo[] = [
   { id: 'sparks', name: 'Sparks', price: 200, blurb: 'A short burst of warm sparks off the kiln.' },
   { id: 'steam', name: 'Steam', price: 30, blurb: 'A few wisps of steam rising from the gate.' },
   { id: 'spinning-pot', name: 'Spinning pot', price: 250, blurb: 'A tiny pot in the tile colour spins out through the gate.' },
+  { id: 'snow-puff', name: 'Snow puff', price: 150, blurb: 'A soft puff of snow bursts from the gate.', season: 'christmas' },
 ];
 
 export function glazeById(id: string): GlazeInfo {
@@ -55,13 +63,15 @@ export function effectById(id: string): EffectInfo {
  * Tray rims: a band set into the outer edge of the tray. The empty id is the
  * theme's own rim and is free, so it doubles as "no rim".
  */
-export type RimId = '' | 'neon-kiln' | 'lava' | 'raku' | 'celadon';
+export type RimId = '' | 'neon-kiln' | 'lava' | 'raku' | 'celadon' | 'candy-cane';
 
 export interface RimInfo {
   id: RimId;
   name: string;
   price: number;
   blurb: string;
+  /** Sold only in this season; kept for good once bought. */
+  season?: Season;
 }
 
 export const DEFAULT_RIM: RimId = '';
@@ -72,6 +82,7 @@ export const RIMS: RimInfo[] = [
   { id: 'lava', name: 'Lava', price: 350, blurb: 'Dark basalt with a slow, glowing crack.' },
   { id: 'raku', name: 'Raku', price: 300, blurb: 'Matte black, crazed with fine gold lines.' },
   { id: 'celadon', name: 'Celadon', price: 60, blurb: 'Pale grey-green glaze with a soft highlight.' },
+  { id: 'candy-cane', name: 'Candy cane', price: 250, blurb: 'White glaze with red stripes wound around it.', season: 'christmas' },
 ];
 
 /** Rims that need a redraw every frame (the rest are painted once). */

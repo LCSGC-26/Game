@@ -40,10 +40,11 @@ copied++;
 
 const gift = characters.filter((c) => c.kind === 'gift').sort((a, b) => a.giftOrder - b.giftOrder);
 const shop = characters.filter((c) => c.kind === 'shop');
-if (gift.length !== 6 || shop.length !== 6) throw new Error('expected six gift and six shop characters');
+const yearRound = shop.filter((c) => !c.season);
+if (gift.length !== 6 || yearRound.length !== 6) throw new Error('expected six gift and six year-round shop characters');
 const q = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const entry = (c) =>
-  `  { id: ${q(c.id)}, name: ${q(c.name)}, blurb: ${q(c.description)}, homeChapter: ${c.homeChapter}, price: ${c.kind === 'shop' ? c.price : 0} },`;
+  `  { id: ${q(c.id)}, name: ${q(c.name)}, blurb: ${q(c.description)}, homeChapter: ${c.homeChapter}, price: ${c.kind === 'shop' ? c.price : 0}${c.season ? `, season: ${q(c.season)}` : ''} },`;
 
 writeFileSync(
   'src/game/characters.ts',
@@ -53,6 +54,8 @@ writeFileSync(
  * the ids, so keep them stable once shipped.
  */
 
+import type { Season } from './season.ts';
+
 export interface Character {
   id: string;
   name: string;
@@ -61,6 +64,8 @@ export interface Character {
   homeChapter: number;
   /** Coins in the shop; 0 for gift characters, which are never sold. */
   price: number;
+  /** Sold only in this season; kept for good once bought. */
+  season?: Season;
 }
 
 /** Given in this order on day 7 of the daily gift. Never random. */

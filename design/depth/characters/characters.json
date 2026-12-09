@@ -154,5 +154,47 @@
       "map": "cameltrader-map.svg",
       "side": "cameltrader-side.svg"
     }
+  },
+  {
+    "id": "gingerbread",
+    "name": "Ginger the Gingerbread Man",
+    "description": "Fresh from the kiln oven, iced by hand, and very proud of his buttons.",
+    "home": "Snowy Peaks",
+    "homeChapter": 8,
+    "kind": "shop",
+    "price": 250,
+    "season": "christmas",
+    "files": {
+      "map": "gingerbread-map.svg",
+      "side": "gingerbread-side.svg"
+    }
+  },
+  {
+    "id": "snowman",
+    "name": "Frost the Snowman",
+    "description": "Built on the first snowy morning in the Peaks. Keeps his hat at a jaunty angle.",
+    "home": "Snowy Peaks",
+    "homeChapter": 8,
+    "kind": "shop",
+    "price": 300,
+    "season": "christmas",
+    "files": {
+      "map": "snowman-map.svg",
+      "side": "snowman-side.svg"
+    }
+  },
+  {
+    "id": "santa",
+    "name": "Santa",
+    "description": "Takes a break from the sleigh to watch you clear a tray or two.",
+    "home": "Snowy Peaks",
+    "homeChapter": 8,
+    "kind": "shop",
+    "price": 350,
+    "season": "christmas",
+    "files": {
+      "map": "santa-map.svg",
+      "side": "santa-side.svg"
+    }
   }
 ]

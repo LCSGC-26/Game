@@ -4,6 +4,8 @@
  * the ids, so keep them stable once shipped.
  */
 
+import type { Season } from './season.ts';
+
 export interface Character {
   id: string;
   name: string;
@@ -12,6 +14,8 @@ export interface Character {
   homeChapter: number;
   /** Coins in the shop; 0 for gift characters, which are never sold. */
   price: number;
+  /** Sold only in this season; kept for good once bought. */
+  season?: Season;
 }
 
 /** Given in this order on day 7 of the daily gift. Never random. */
@@ -32,6 +36,9 @@ export const SHOP_CHARACTERS: Character[] = [
   { id: 'snowgoat', name: 'Flurry the Snow-goat', blurb: 'A scarfed mountain goat who hops the icy ledges of Snowy Peaks.', homeChapter: 8, price: 320 },
   { id: 'lanternkeeper', name: 'Wick the Lantern Keeper', blurb: 'Lights every lantern in the garden at dusk, one pole at a time.', homeChapter: 7, price: 360 },
   { id: 'cameltrader', name: 'Dune the Camel Trader', blurb: 'Hauls glass and bright rugs across the desert with a patient smile.', homeChapter: 9, price: 450 },
+  { id: 'gingerbread', name: 'Ginger the Gingerbread Man', blurb: 'Fresh from the kiln oven, iced by hand, and very proud of his buttons.', homeChapter: 8, price: 250, season: 'christmas' },
+  { id: 'snowman', name: 'Frost the Snowman', blurb: 'Built on the first snowy morning in the Peaks. Keeps his hat at a jaunty angle.', homeChapter: 8, price: 300, season: 'christmas' },
+  { id: 'santa', name: 'Santa', blurb: 'Takes a break from the sleigh to watch you clear a tray or two.', homeChapter: 8, price: 350, season: 'christmas' },
 ];
 
 export const CHARACTERS: Character[] = [...GIFT_CHARACTERS, ...SHOP_CHARACTERS];

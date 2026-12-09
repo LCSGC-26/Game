@@ -13,11 +13,15 @@
  * and the chrome around them.
  */
 
+import type { Season } from './season.ts';
+
 export interface Theme {
   id: string;
   name: string;
   price: number;
   dark: boolean;
+  /** Claimable only in this season; kept for good once claimed. */
+  season?: Season;
 
   /** Page and canvas backdrop. Deliberately quiet: the board is the subject. */
   backdrop: string;
@@ -344,6 +348,31 @@ export const THEMES: Theme[] = [
     accent: '#ff9b4d',
     accentEdge: '#c25f1b',
     accentInk: '#2d1604',
+  },
+  // December only, free to claim: pine-green slate, brass rims, a cranberry lip.
+  {
+    id: 'hearth',
+    name: 'Hearth',
+    price: 0,
+    dark: true,
+    season: 'christmas',
+    backdrop: '#17241f',
+    backdropLift: '#22352d',
+    tray: '#2e5443',
+    trayEdge: '#142b21',
+    trayLip: '#a8384c',
+    floor: '#16201c',
+    channel: '#0a110e',
+    rim: '#d2ab5c',
+    crate: '#6e8075',
+    surface: '#24382f',
+    surfaceEdge: '#111c17',
+    line: '#3a5547',
+    text: '#f4efe2',
+    muted: '#b4bba9',
+    accent: '#d6ac52',
+    accentEdge: '#8f6a22',
+    accentInk: '#2a1f08',
   },
 ];
 
