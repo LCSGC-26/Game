@@ -3,7 +3,7 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
-## 1.3.5 (10 December 2026): Christmas season, built, not uploaded
+## 1.3.5 (10 December 2026): Christmas season, sent for production review at 100%
 
 versionCode 12. Everything in docs/superpowers/specs/2026-12-07-christmas-season-design.md:
 the free Hearth tray, Frosted glaze, Candy cane rim, Snow puff exit effect,
@@ -13,9 +13,11 @@ items stay usable all year. In December the maps get decorated trees and a
 present or wreath beside owned friends, the companion gets a present, and
 the Daily Kiln becomes the Christmas Kiln with its own background.
 Checked in the browser preview (screenshots in marketing/christmas/), not
-yet on a phone. The signed bundle is built and jar-verified. Not uploaded
-to Play, and the "Christmas at Glazeway" promotional event is not created:
-both wait for the owner's go-ahead. 1.3.4 was still in review when this was built.
+yet on a phone. 1.3.4 went live on 7 December; 1.3.5 was uploaded and sent
+for review on 10 December (full roll-out, en-AU and en-US notes). Snowy
+Peaks trees get a gold star and baubles in December (December copies of the
+chapter 8 art, from scripts/decorate-christmas-trees.mjs). Next: once 1.3.5
+is live, create the "Christmas at Glazeway" promotional event (1920x1080 image).
 
 ## Production (4 December 2026): 1.3.2 sent for review
 
