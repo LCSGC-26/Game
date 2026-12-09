@@ -5,6 +5,8 @@
  * road, 375 wide) and chapter-N-background.svg (the game screen).
  */
 
+import { isChristmasSeason } from './season.ts';
+
 export interface Chapter {
   n: number;
   /** File-name form of the name, as the design files use it (pots, maps). */
@@ -119,10 +121,17 @@ export function chapterOf(levelId: number): Chapter {
   return CHAPTERS[index];
 }
 
-export function mapUrl(chapter: Chapter): string {
-  return `${import.meta.env.BASE_URL}maps/chapter-${chapter.n}-map.svg`;
+/** Chapters whose art has a December copy, with its trees dressed (see scripts/decorate-christmas-trees.mjs). */
+const CHRISTMAS_ART = [8];
+
+function artSuffix(chapter: Chapter, now: Date): string {
+  return isChristmasSeason(now) && CHRISTMAS_ART.includes(chapter.n) ? '-christmas' : '';
 }
 
-export function backgroundUrl(chapter: Chapter): string {
-  return `${import.meta.env.BASE_URL}maps/chapter-${chapter.n}-background.svg`;
+export function mapUrl(chapter: Chapter, now = new Date()): string {
+  return `${import.meta.env.BASE_URL}maps/chapter-${chapter.n}-map${artSuffix(chapter, now)}.svg`;
+}
+
+export function backgroundUrl(chapter: Chapter, now = new Date()): string {
+  return `${import.meta.env.BASE_URL}maps/chapter-${chapter.n}-background${artSuffix(chapter, now)}.svg`;
 }
