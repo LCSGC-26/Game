@@ -16,8 +16,19 @@ Checked in the browser preview (screenshots in marketing/christmas/), not
 yet on a phone. 1.3.4 went live on 7 December; 1.3.5 was uploaded and sent
 for review on 10 December (full roll-out, en-AU and en-US notes). Snowy
 Peaks trees get a gold star and baubles in December (December copies of the
-chapter 8 art, from scripts/decorate-christmas-trees.mjs). Next: once 1.3.5
-is live, create the "Christmas at Glazeway" promotional event (1920x1080 image).
+chapter 8 art, from scripts/decorate-christmas-trees.mjs). 1.3.5 went live
+on 10 December.
+
+Promotional event "Christmas at Glazeway 2026" (Play id 4829376793242873801)
+was submitted on 10 December: Time-limited events (Special), all 177
+countries, 12 December 00:00 UTC to 31 December 12:00 UTC, previewed on Play
+1 day before. Tagline "Claim a free Hearth tray and meet Ginger, Frost and
+Santa this December". The 1920x1080 image (marketing/christmas/
+play-event-1920x1080.png, built by marketing/christmas/promo-scene.js over
+level 34 in the dev page) has no text, as Play requires, and is labelled as
+created with AI at the owner's choice. A submitted event can't be edited.
+Nothing needs undoing in January: the season rule takes the items out of the
+shop on its own.
 
 ## Production (4 December 2026): 1.3.2 sent for review
 
