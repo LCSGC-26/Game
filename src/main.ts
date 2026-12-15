@@ -1452,6 +1452,20 @@ const OBSTACLE_TIPS: ObstacleTip[] = [
     text: 'Opens once a block of the colour on its badge has gone out.',
     seenIn: (l) => l.gates.some((g) => g.key !== undefined),
   },
+  {
+    id: 'chute',
+    icon: 'chute',
+    title: 'One-way chute',
+    text: 'Blocks can only slide onto it the way the arrow points.',
+    seenIn: (l) => (l.chutes?.length ?? 0) > 0,
+  },
+  {
+    id: 'rail',
+    icon: 'rail',
+    title: 'Rails',
+    text: 'Blocks slide along the rails, never across them.',
+    seenIn: (l) => (l.tracks?.length ?? 0) > 0,
+  },
 ];
 
 /** One card, one tap, the first time a level shows an obstacle the player has not met. */

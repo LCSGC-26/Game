@@ -15,7 +15,7 @@
  */
 
 import { gateIsOpen } from '../engine/board.ts';
-import { blockCells, type Block, type Gate, type Level } from '../engine/types.ts';
+import { blockCells, type Block, type Chute, type Gate, type Level, type Track } from '../engine/types.ts';
 import type { GlazeId, RimId } from './cosmetics.ts';
 import type { Particles } from './particles.ts';
 import { drawRimLive, drawRimStatic, drawWinEffect, type WinFx } from './rim.ts';
@@ -1110,6 +1110,107 @@ function drawKilnCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cel
   );
 }
 
+/**
+ * A rail track cell: wooden sleepers set into the floor across the track and
+ * two steel rails along it, running on into the next track cell.
+ */
+function drawTrackCell(ctx: CanvasRenderingContext2D, level: Level, t: Track, x0: number, y0: number, cell: number): void {
+  const h = t.axis === 'h';
+  const linked = (dx: number, dy: number): boolean =>
+    (level.tracks ?? []).some((o) => o.axis === t.axis && o.x === t.x + dx && o.y === t.y + dy);
+  const before = h ? linked(-1, 0) : linked(0, -1);
+  const after = h ? linked(1, 0) : linked(0, 1);
+  const end = cell * 0.12;
+  // Along-track coordinate a, across-track b, both 0..1 of the cell.
+  const pt = (a: number, b: number): [number, number] => (h ? [x0 + a * cell, y0 + b * cell] : [x0 + b * cell, y0 + a * cell]);
+  const rect = (a: number, b: number, la: number, lb: number): void => {
+    const [x, y] = pt(a, b);
+    box(ctx, x, y, h ? la * cell : lb * cell, h ? lb * cell : la * cell, cell * 0.03);
+  };
+  // Sleepers: sunk into the floor, a dark gap then the wood.
+  for (const a of [0.2, 0.62]) {
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    rect(a, 0.14, 0.18, 0.74);
+    ctx.fill();
+    ctx.fillStyle = '#7a5a3e';
+    rect(a + 0.015, 0.16, 0.15, 0.68);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,235,200,0.22)';
+    rect(a + 0.015, 0.16, 0.15, 0.06);
+    ctx.fill();
+  }
+  // Rails: a shadow line, the steel, then a bright top edge.
+  const from = before ? 0 : end / cell;
+  const to = after ? 1 : 1 - end / cell;
+  for (const b of [0.3, 0.7]) {
+    for (const [colour, width, shift] of [
+      ['rgba(0,0,0,0.45)', 0.075, 0.03],
+      ['#9aa3ad', 0.06, 0],
+      ['rgba(255,255,255,0.65)', 0.022, -0.015],
+    ] as const) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = Math.max(1, cell * width);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const [ax, ay] = pt(from, b + shift);
+      const [bx, by] = pt(to, b + shift);
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * A one-way chute: a sunken floor panel with two chevrons cut into it,
+ * pointing the only way a block may slide onto it.
+ */
+function drawChuteCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number, dir: Chute['dir']): void {
+  const m = cell * 0.1;
+  const w = cell - m * 2;
+  const r = cell * 0.12;
+  const lip = Math.max(1.5, cell * 0.035);
+  // The recess: a dark rim on the top edge (in shadow) and a lit bottom lip.
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  box(ctx, x0 + m, y0 + m + lip, w, w, r);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  box(ctx, x0 + m, y0 + m, w, w, r);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  box(ctx, x0 + m, y0 + m + lip, w, w - lip, r);
+  ctx.fill();
+
+  // Chevrons, drawn pointing right and turned to the chute's direction.
+  const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[dir];
+  ctx.save();
+  ctx.translate(x0 + cell / 2, y0 + cell / 2);
+  ctx.rotate(angle);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const arm = cell * 0.15;
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = pass === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.42)';
+    ctx.lineWidth = Math.max(2, cell * 0.075);
+    ctx.save();
+    // The lit edge sits just below the cut, in screen space.
+    if (pass === 0) {
+      ctx.rotate(-angle);
+      ctx.translate(0, lip);
+      ctx.rotate(angle);
+    }
+    ctx.beginPath();
+    for (const cx of [-cell * 0.1, cell * 0.12]) {
+      ctx.moveTo(cx - arm * 0.7, -arm);
+      ctx.lineTo(cx + arm * 0.3, 0);
+      ctx.lineTo(cx - arm * 0.7, arm);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 /** Wet clay: a darker, glossy patch of slip on the floor. */
 function drawWetCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number, variant: number): void {
   const mirror = variant % 2 === 1;
@@ -1154,6 +1255,12 @@ function drawFloorObstacles(ctx: CanvasRenderingContext2D, level: Level, vp: Vie
   }
   for (const c of level.kilns ?? []) {
     drawKilnCell(ctx, originX + c.x * cell, originY + c.y * cell, cell);
+  }
+  for (const c of level.chutes ?? []) {
+    drawChuteCell(ctx, originX + c.x * cell, originY + c.y * cell, cell, c.dir);
+  }
+  for (const t of level.tracks ?? []) {
+    drawTrackCell(ctx, level, t, originX + t.x * cell, originY + t.y * cell, cell);
   }
 }
 
@@ -1302,7 +1409,7 @@ function drawDoors(
   return busy;
 }
 
-export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door';
+export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail';
 
 /**
  * Paints a small picture of an obstacle into a canvas, with the same draw
@@ -1311,7 +1418,7 @@ export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door';
 export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, theme: Theme, glyphs: boolean): void {
   const dpr = canvasScale();
   const cell = 52;
-  const cols = kind === 'raw' ? 2 : 1;
+  const cols = kind === 'raw' || kind === 'rail' ? 2 : 1;
   canvas.width = Math.round(cell * cols * dpr);
   canvas.height = Math.round(cell * dpr);
   canvas.style.width = `${cell * cols}px`;
@@ -1339,6 +1446,12 @@ export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, 
     drawPots(ctx, piece({ kind: 'crate', color: -1 }), vp, 0, 0);
   } else if (kind === 'wet') {
     drawWetCell(ctx, 0, 0, cell, 0);
+  } else if (kind === 'chute') {
+    drawChuteCell(ctx, 0, 0, cell, 'right');
+  } else if (kind === 'rail') {
+    const demo = { tracks: [{ x: 0, y: 0, axis: 'h' }, { x: 1, y: 0, axis: 'h' }] } as Level;
+    drawTrackCell(ctx, demo, demo.tracks![0], 0, 0, cell);
+    drawTrackCell(ctx, demo, demo.tracks![1], cell, 0, cell);
   } else if (kind === 'raw') {
     drawKilnCell(ctx, cell, 0, cell);
     drawBlock(ctx, piece({ raw: true, color: 1 }), vp, options, 0, 0);
