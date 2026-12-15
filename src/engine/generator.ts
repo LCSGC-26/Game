@@ -109,12 +109,28 @@ export interface Obstacles {
   chutes: number;
   /** Rail tracks, straight runs of floor cells (chapter 12 on). */
   rails: number;
+  /** Cracked floor tiles (chapter 13 on). */
+  cracks: number;
+  /** Heavy stone blocks (chapter 14 on). */
+  heavy: number;
 }
 
-const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0 };
+const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0, cracks: 0, heavy: 0 };
 
-/** Older obstacles that come back as a second obstacle from level 201. */
+/** Older obstacles that come back as a second obstacle in chapters 11 and 12. */
 const OLDER: Array<'raw' | 'wet' | 'doors'> = ['raw', 'wet', 'doors'];
+
+/**
+ * From chapter 13 the returning obstacle may be any earlier one. Each entry
+ * is the count it comes back with.
+ */
+const RETURNING: Array<Partial<Obstacles>> = [{ raw: 1 }, { wet: 1 }, { doors: 1 }, { chutes: 2 }, { rails: 1 }];
+
+/** Each chapter's own obstacle from 13 on: its count on the first ten levels, then the last ten. */
+const CHAPTER_OBSTACLE: Record<number, [keyof Obstacles, number, number]> = {
+  13: ['cracks', 2, 3],
+  14: ['heavy', 1, 2],
+};
 
 /**
  * First level of each obstacle, per heat. The first level an obstacle
@@ -150,10 +166,20 @@ function laterObstacles(id: number): Obstacles {
   if (chapter === 11) {
     o.chutes = pos < 10 ? 2 : 3;
     if (pos >= 3 && id % 2 === 0) o[OLDER[seedForLevel(id) % OLDER.length]] = 1;
-  } else {
+  } else if (chapter === 12) {
     o.rails = pos < 10 ? 1 : 2;
     if (pos >= 3 && id % 2 === 1) o.chutes = 2;
     if (pos >= 3 && id % 2 === 0) o[OLDER[seedForLevel(id) % OLDER.length]] = 1;
+  } else {
+    // The chapter's own obstacle on every level; after the first three, the
+    // previous chapter's comes back on odd levels and any earlier one on even.
+    const [own, early, late] = CHAPTER_OBSTACLE[chapter] ?? CHAPTER_OBSTACLE[14];
+    o[own] = pos < 10 ? early : late;
+    if (pos >= 3 && id % 2 === 1) {
+      const [prev, count] = chapter === 13 ? (['rails', 1] as const) : [CHAPTER_OBSTACLE[chapter - 1][0], CHAPTER_OBSTACLE[chapter - 1][1]];
+      o[prev] = count;
+    }
+    if (pos >= 3 && id % 2 === 0) Object.assign(o, RETURNING[seedForLevel(id) % RETURNING.length]);
   }
   return o;
 }
@@ -201,7 +227,8 @@ function warmProfile(id: number): DifficultyProfile {
   if (id <= 25) return band(6, 6, 5, 3, 1, [3, 9], [2, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 50) return band(6, 6, 6, 3, 1, [4, 11], [3, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 90) return band(6, 7, 6, 3, 2, [5, 13], [3, 2], SHAPES, [3, 5]);
-  // Chapters 11 and 12: one more setup move allowed, the gentle rise past 200.
+  // Past 200 the rise is gentle: one more setup move allowed every two chapters.
+  if (id > 240) return band(6, 7, 6, 3, 2, [5, 15], [3, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 14], [3, 2], SHAPES, [3, 5]);
   // The curve stops at 91: later levels stay at this level of planning
   // rather than climbing. (Roomier 7x7 boards were tried and needed less
@@ -212,6 +239,7 @@ function warmProfile(id: number): DifficultyProfile {
 function hotProfile(id: number): DifficultyProfile {
   // Same tray as the Warm plateau, climbed further: between Warm and White-hot.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 13], [4, 2], SHAPES, [3, 5]);
+  if (id > 240) return band(6, 7, 6, 3, 2, [5, 16], [4, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 15], [4, 2], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [5, 14], [4, 2], SHAPES, [3, 5]);
 }
@@ -219,6 +247,7 @@ function hotProfile(id: number): DifficultyProfile {
 function whiteProfile(id: number): DifficultyProfile {
   // Tight 6x7 trays: the build climbs these longest, for the deepest plans.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 14], [4, 3], SHAPES, [3, 5]);
+  if (id > 240) return band(6, 7, 6, 3, 2, [6, 17], [4, 3], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [6, 16], [4, 3], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [6, 15], [4, 3], SHAPES, [3, 5]);
 }
@@ -534,7 +563,7 @@ function buildCandidate(
 function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: Uint8Array): boolean {
   // No obstacles: touch nothing, not even the random stream, so boards
   // before an obstacle's first level stay exactly as they were.
-  if (obstacles.raw + obstacles.wet + obstacles.doors + obstacles.chutes + obstacles.rails === 0) return true;
+  if (Object.values(obstacles).every((n) => n === 0)) return true;
   const free = rng.shuffle(
     [...Array(level.width * level.height).keys()].filter((i) => !occupied[i]).map((i) => ({ x: i % level.width, y: Math.floor(i / level.width) })),
   );
@@ -592,6 +621,17 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     if (runs < obstacles.rails) return false;
     level.tracks = tracks;
   }
+  if (obstacles.cracks > 0) {
+    const taken = new Set([...(level.chutes ?? []), ...(level.tracks ?? [])].map((c) => c.y * level.width + c.x));
+    const cells = free.filter((c) => interior(c) && !taken.has(c.y * level.width + c.x)).slice(0, obstacles.cracks);
+    if (cells.length < obstacles.cracks) return false;
+    level.cracks = cells.map((c) => ({ x: c.x, y: c.y }));
+  }
+  if (obstacles.heavy > 0) {
+    const stone = playable.filter((b) => !b.raw).slice(0, obstacles.heavy);
+    if (stone.length < obstacles.heavy) return false;
+    stone.forEach((b) => (b.heavy = true));
+  }
   return true;
 }
 
@@ -620,11 +660,17 @@ export interface GenerateOptions {
 }
 
 /**
- * Rail tracks must change the puzzle, not decorate it: with them lifted, the
- * board has to solve in fewer moves.
+ * A chapter's own obstacle must change the puzzle, not decorate it: with it
+ * lifted, the board has to solve in fewer moves. Checked for heavy stone,
+ * cracked tiles and rail tracks, whichever is the level's newest.
  */
-function tracksBite(level: Level, minMoves: number, maxStates: number): boolean {
-  const result = solve({ ...level, tracks: undefined }, { maxStates });
+function headlineBites(level: Level, minMoves: number, maxStates: number): boolean {
+  let lifted: Level;
+  if (level.blocks.some((b) => b.heavy)) lifted = { ...level, blocks: level.blocks.map((b) => ({ ...b, heavy: undefined })) };
+  else if (level.cracks) lifted = { ...level, cracks: undefined };
+  else if (level.tracks) lifted = { ...level, tracks: undefined };
+  else return true;
+  const result = solve(lifted, { maxStates });
   return result.solved && result.minMoves < minMoves;
 }
 
@@ -681,10 +727,12 @@ function climbStart(
     }
     // The nudges must not fire raw clay or park it on a kiln before play starts.
     if (!rawIntact(level, next)) continue;
+    // Nor cave in a cracked tile before the player has touched the board.
+    if (next.cracks?.some((c) => c.broken)) continue;
     const result = solve(next, { maxStates: hintBudget });
     if (!result.solved || result.minMoves > maxMoves) continue;
     // The nudges must keep rail tracks mattering.
-    if (next.tracks && !tracksBite(next, result.minMoves, hintBudget)) continue;
+    if (!headlineBites(next, result.minMoves, hintBudget)) continue;
     next.minMoves = result.minMoves;
     next.solution = result.solution;
     const difficulty = measureDifficulty(next);
@@ -749,7 +797,7 @@ export function generateLevel(id: number, options: GenerateOptions = {}): Level 
     const shortfall = options.strict
       ? Math.max(0, profile.minDepth - depth) +
         Math.max(0, profile.minThinks - thinks) +
-        (candidate.tracks && !tracksBite(candidate, result.minMoves, maxStates) ? 2 : 0)
+        (headlineBites(candidate, result.minMoves, maxStates) ? 0 : 2)
       : 0;
     if (inBand && shortfall === 0) return finish(candidate);
 

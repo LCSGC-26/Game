@@ -230,14 +230,14 @@ describe('obstacles from level 201', () => {
 
   it('chapter 11 opens with chutes alone, in every heat', () => {
     for (const h of HEATS_ALL) {
-      assert.deepEqual(obstaclesFor(201, h), { raw: 0, wet: 0, doors: 0, chutes: 2, rails: 0 });
+      assert.deepEqual(obstaclesFor(201, h), { raw: 0, wet: 0, doors: 0, chutes: 2, rails: 0, cracks: 0, heavy: 0 });
     }
     assert.equal(obstaclesFor(211, 'warm').chutes, 3);
   });
 
   it('chapter 12 opens with a rail track alone and keeps chutes coming back', () => {
     for (const h of HEATS_ALL) {
-      assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1 });
+      assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1, cracks: 0, heavy: 0 });
     }
     assert.equal(obstaclesFor(231, 'warm').rails, 2);
     assert.equal(obstaclesFor(225, 'warm').chutes, 2);
@@ -378,5 +378,46 @@ describe('cracked tiles and heavy blocks in play', () => {
     assert.ok(s.step(0, 'right', 1));
     s.endGesture();
     assert.equal(s.level.blocks[0].pos.x, 2);
+  });
+});
+
+describe('obstacles from level 241', () => {
+  const total = (o: ReturnType<typeof obstaclesFor>): number => Object.values(o).reduce((a, b) => a + b, 0);
+
+  it('chapter 13 opens with cracked tiles alone, chapter 14 with heavy stone alone', () => {
+    for (const h of ['warm', 'hot', 'white'] as const) {
+      assert.equal(obstaclesFor(241, h).cracks, 2);
+      assert.equal(total(obstaclesFor(241, h)), 2);
+      assert.equal(obstaclesFor(261, h).heavy, 1);
+      assert.equal(total(obstaclesFor(261, h)), 1);
+    }
+    assert.equal(obstaclesFor(251, 'warm').cracks, 3);
+    assert.equal(obstaclesFor(271, 'warm').heavy, 2);
+  });
+
+  it('the previous chapter comes back on odd levels after the first three', () => {
+    assert.equal(obstaclesFor(245, 'warm').rails, 1);
+    assert.equal(obstaclesFor(265, 'warm').cracks, 2);
+    assert.equal(obstaclesFor(243, 'warm').rails, 0);
+  });
+
+  it('level 241 has two inside cracks, all intact, and a winning solution', () => {
+    const l = generateLevel(241, { maxStatesPerSolve: 60_000 });
+    assert.equal(l.cracks?.length, 2);
+    for (const c of l.cracks!) {
+      assert.ok(c.x > 0 && c.y > 0 && c.x < l.width - 1 && c.y < l.height - 1);
+      assert.equal(c.broken, undefined);
+    }
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
+  });
+
+  it('level 261 has one heavy block and a winning solution', () => {
+    const l = generateLevel(261, { maxStatesPerSolve: 60_000 });
+    assert.equal(l.blocks.filter((b) => b.heavy).length, 1);
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
   });
 });
