@@ -17,6 +17,9 @@ import {
   type Move,
   type Side,
   blockCells,
+  type Chute,
+  entryAllowed,
+  type Track,
 } from './types.ts';
 
 export interface SlideResult {
@@ -60,15 +63,11 @@ function cellSet(level: Level, cells: Cell[] | undefined): Set<number> {
   return new Set((cells ?? []).map((c) => c.y * level.width + c.x));
 }
 
-/** Whether a block's rails let it move in `dir` at all. */
-export function railAllows(block: Block, dir: Dir): boolean {
-  if (block.rail === 'h') return dir === 'left' || dir === 'right';
-  if (block.rail === 'v') return dir === 'up' || dir === 'down';
-  return true;
-}
-
-function chuteMap(level: Level): Map<number, Dir> {
-  return new Map((level.chutes ?? []).map((c) => [c.y * level.width + c.x, c.dir]));
+/** Chutes and rail tracks by cell index: floor cells that limit how a block may enter. */
+function entryRules(level: Level): Map<number, Chute | Track> {
+  const rules = new Map<number, Chute | Track>();
+  for (const c of [...(level.chutes ?? []), ...(level.tracks ?? [])]) rules.set(c.y * level.width + c.x, c);
+  return rules;
 }
 
 /**
@@ -107,7 +106,6 @@ function inBounds(level: Level, c: Cell): boolean {
  */
 export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
   if (block.exited || block.kind === 'crate') return { distance: 0, exits: false };
-  if (!railAllows(block, dir)) return { distance: 0, exits: false };
 
   const occupancy = buildOccupancy(level);
   const vec = DIR_VECTORS[dir];
@@ -115,7 +113,7 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
   const cells = blockCells(block);
   const limit = level.width + level.height;
   const wet = cellSet(level, level.wet);
-  const chutes = chuteMap(level);
+  const rules = entryRules(level);
 
   for (let step = 1; step <= limit; step++) {
     let anyOutside = false;
@@ -132,10 +130,11 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
         blocked = true;
         break;
       }
-      // A chute only lets a block on along its arrow. A cell the block
-      // already covered is not an entry, so it may always back off a chute.
-      const chute = chutes.get(next.y * level.width + next.x);
-      if (chute !== undefined && chute !== dir) {
+      // A chute only lets a block on along its arrow, a rail track only along
+      // the rails. A cell the block already covered is not an entry, so it
+      // may always back off one.
+      const rule = rules.get(next.y * level.width + next.x);
+      if (rule !== undefined && !entryAllowed(rule, dir)) {
         const wasHere = cells.some((o) => o.x + vec.x * (step - 1) === next.x && o.y + vec.y * (step - 1) === next.y);
         if (!wasHere) {
           blocked = true;

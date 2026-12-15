@@ -14,9 +14,8 @@
 
 import { solve } from './solver.ts';
 import { Rng, seedForLevel } from './rng.ts';
-import { applyMove, findBlock, laneOf, legalMoves, maxSlide } from './board.ts';
+import { applyMove, findBlock, legalMoves, maxSlide } from './board.ts';
 import {
-  blockCells,
   type Block,
   type Cell,
   cloneLevel,
@@ -27,6 +26,7 @@ import {
   type Level,
   type Move,
   type Side,
+  type Track,
   shapeHeight,
   shapeWidth,
 } from './types.ts';
@@ -107,7 +107,7 @@ export interface Obstacles {
   doors: number;
   /** One-way chutes (chapter 11 on). */
   chutes: number;
-  /** Blocks on rails (chapter 12 on). */
+  /** Rail tracks, straight runs of floor cells (chapter 12 on). */
   rails: number;
 }
 
@@ -570,19 +570,27 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     level.chutes = cells.map((c) => ({ ...c, dir: rng.pick(ALL_DIRS) }));
   }
   if (obstacles.rails > 0) {
-    // A rail runs toward the block's own gate, and only on a block already
-    // lined up with it, so the block can still reach its way out.
-    const railed = playable.filter((b) => {
-      const gate = level.gates.find((g) => g.color === b.color);
-      if (!gate || b.raw) return false;
-      const lanes = blockCells(b).map((c) => laneOf(c, gate.side));
-      return lanes.every((lane) => lane >= gate.start && lane < gate.start + gate.length);
-    });
-    if (railed.length < obstacles.rails) return false;
-    for (const b of railed.slice(0, obstacles.rails)) {
-      const side = level.gates.find((g) => g.color === b.color)!.side;
-      b.rail = side === 'left' || side === 'right' ? 'h' : 'v';
+    // Each rail track is a straight run of two or three free inside cells,
+    // laid along its own axis, so it reads as a length of line.
+    const isFree = new Set(free.filter(interior).map((c) => c.y * level.width + c.x));
+    const tracks: Track[] = [];
+    let runs = 0;
+    for (const start of free.filter(interior)) {
+      if (runs === obstacles.rails) break;
+      const axis = rng.next() < 0.5 ? 'h' : 'v';
+      const len = rng.range(2, 3);
+      const run = Array.from({ length: len }, (_, k) =>
+        axis === 'h' ? { x: start.x + k, y: start.y } : { x: start.x, y: start.y + k },
+      );
+      if (!run.every((c) => isFree.has(c.y * level.width + c.x))) continue;
+      for (const c of run) {
+        isFree.delete(c.y * level.width + c.x);
+        tracks.push({ ...c, axis });
+      }
+      runs++;
     }
+    if (runs < obstacles.rails) return false;
+    level.tracks = tracks;
   }
   return true;
 }
@@ -609,6 +617,15 @@ export interface GenerateOptions {
    * Each candidate costs a full search, so this is for the build machine.
    */
   strict?: boolean;
+}
+
+/**
+ * Rail tracks must change the puzzle, not decorate it: with them lifted, the
+ * board has to solve in fewer moves.
+ */
+function tracksBite(level: Level, minMoves: number, maxStates: number): boolean {
+  const result = solve({ ...level, tracks: undefined }, { maxStates });
+  return result.solved && result.minMoves < minMoves;
 }
 
 function planScore(d: Difficulty): number {
@@ -666,6 +683,8 @@ function climbStart(
     if (!rawIntact(level, next)) continue;
     const result = solve(next, { maxStates: hintBudget });
     if (!result.solved || result.minMoves > maxMoves) continue;
+    // The nudges must keep rail tracks mattering.
+    if (next.tracks && !tracksBite(next, result.minMoves, hintBudget)) continue;
     next.minMoves = result.minMoves;
     next.solution = result.solution;
     const difficulty = measureDifficulty(next);
@@ -727,8 +746,11 @@ export function generateLevel(id: number, options: GenerateOptions = {}): Level 
     // The planning targets can take many candidates to meet, so only the
     // build insists on them; the Daily Kiln, built on the phone, accepts on
     // length alone and relies on a short climb.
-    const shortfall =
-      options.strict ? Math.max(0, profile.minDepth - depth) + Math.max(0, profile.minThinks - thinks) : 0;
+    const shortfall = options.strict
+      ? Math.max(0, profile.minDepth - depth) +
+        Math.max(0, profile.minThinks - thinks) +
+        (candidate.tracks && !tracksBite(candidate, result.minMoves, maxStates) ? 2 : 0)
+      : 0;
     if (inBand && shortfall === 0) return finish(candidate);
 
     if (result.minMoves < targetMin || shortfall > 0) boost = Math.min(boost + 1, scrambleCap);

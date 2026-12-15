@@ -63,9 +63,12 @@ function buildOne(id: number, heat: Heat): Level {
       hintBudget: START_BUDGET,
       climb: CLIMB[heat],
     });
-    if (!best || planScore(level) > planScore(best)) best = level;
+    // A board over the top of its band is a wall, however much planning it
+    // needs: any try inside the band beats it.
+    const rank = (l: Level): number => (l.minMoves <= profile.blockCount + profile.extraMoves[1] ? 1_000 : 0) + planScore(l);
+    if (!best || rank(level) > rank(best)) best = level;
     const d = measureDifficulty(level);
-    if (d.depth >= profile.minDepth && d.thinks >= profile.minThinks) break;
+    if (d.depth >= profile.minDepth && d.thinks >= profile.minThinks && level.minMoves <= profile.blockCount + profile.extraMoves[1]) break;
   }
   return best!;
 }

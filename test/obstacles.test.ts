@@ -140,7 +140,7 @@ describe('the solver agrees with the board rules', () => {
   });
 });
 
-describe('one-way chutes and rails', () => {
+describe('one-way chutes and rail tracks', () => {
   it('a block cannot slide onto a chute against its arrow', () => {
     const l = board([block(0, 0, 0, 0)], { chutes: [{ x: 2, y: 0, dir: 'left' }] });
     assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 1, exits: false });
@@ -171,31 +171,45 @@ describe('one-way chutes and rails', () => {
     assert.deepEqual(maxSlide(l, find(l, 0), 'left'), { distance: 2, exits: true });
   });
 
-  it('a railed block only slides along its rail', () => {
-    const l = board([block(0, 0, 2, 2, { rail: 'h' })], {
+  it('a block cannot slide across a rail track', () => {
+    const l = board([block(0, 0, 2, 0)], {
       width: 5,
       height: 5,
+      tracks: [{ x: 2, y: 2, axis: 'h' }],
+      gates: [{ side: 'bottom', start: 2, length: 1, color: 0 }],
+    });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'down'), { distance: 1, exits: false });
+    // It can still win by stopping beside the rail and dropping in from the side.
+    assert.equal(solve(l).minMoves, 4);
+  });
+
+  it('a block slides along a rail track', () => {
+    const l = board([block(0, 0, 0, 2)], {
+      width: 5,
+      height: 5,
+      tracks: [{ x: 1, y: 2, axis: 'h' }, { x: 2, y: 2, axis: 'h' }],
       gates: [{ side: 'right', start: 2, length: 1, color: 0 }],
     });
-    assert.equal(maxSlide(l, find(l, 0), 'up').distance, 0);
-    assert.equal(maxSlide(l, find(l, 0), 'down').distance, 0);
-    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 3, exits: true });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 5, exits: true });
     assert.equal(solve(l).solved, true);
   });
 
-  it('a block railed across its only gate can never win', () => {
-    const l = board([block(0, 0, 2, 2, { rail: 'v' })], {
+  it('a block on a rail track may leave it any way', () => {
+    const l = board([block(0, 0, 2, 2)], {
       width: 5,
       height: 5,
-      gates: [{ side: 'right', start: 2, length: 1, color: 0 }],
+      tracks: [{ x: 2, y: 2, axis: 'h' }],
+      gates: [{ side: 'bottom', start: 2, length: 1, color: 0 }],
     });
-    assert.equal(solve(l).solved, false);
+    assert.deepEqual(maxSlide(l, find(l, 0), 'down'), { distance: 3, exits: true });
+    assert.equal(solve(l).solved, true);
   });
 
-  it('cloneLevel copies chutes', () => {
+  it('cloneLevel copies chutes and tracks', () => {
     const l = board([block(0, 0, 0, 0)], { chutes: [{ x: 2, y: 0, dir: 'left' }] });
-    const c = cloneLevel(l);
+    const c = cloneLevel({ ...l, tracks: [{ x: 1, y: 0, axis: 'h' }] });
     c.chutes![0].dir = 'right';
+    c.tracks![0].axis = 'v';
     assert.equal(l.chutes![0].dir, 'left');
   });
 });
@@ -204,7 +218,7 @@ describe('obstacles from level 201', () => {
   const HEATS_ALL = ['warm', 'hot', 'white'] as const;
   const older = (o: ReturnType<typeof obstaclesFor>): number => o.raw + o.wet + o.doors;
 
-  it('levels up to 200 get no chutes or rails', () => {
+  it('levels up to 200 get no chutes or rail tracks', () => {
     for (const h of HEATS_ALL) {
       for (let id = 1; id <= 200; id++) {
         const o = obstaclesFor(id, h);
@@ -220,7 +234,7 @@ describe('obstacles from level 201', () => {
     assert.equal(obstaclesFor(211, 'warm').chutes, 3);
   });
 
-  it('chapter 12 opens with rails alone and keeps chutes coming back', () => {
+  it('chapter 12 opens with a rail track alone and keeps chutes coming back', () => {
     for (const h of HEATS_ALL) {
       assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1 });
     }
@@ -247,9 +261,13 @@ describe('obstacles from level 201', () => {
     assert.ok(isSolved(replay));
   });
 
-  it('level 221 has one railed block and a winning solution', () => {
+  it('level 221 has one straight rail track inside the walls and a winning solution', () => {
     const l = generateLevel(221, { maxStatesPerSolve: 60_000 });
-    assert.equal(l.blocks.filter((b) => b.rail).length, 1);
+    const t = l.tracks!;
+    assert.ok(t.length >= 2 && t.length <= 3);
+    assert.ok(t.every((c) => c.axis === t[0].axis));
+    assert.ok(t.every((c) => c.x > 0 && c.y > 0 && c.x < l.width - 1 && c.y < l.height - 1));
+    assert.ok(t.every((c) => !(l.chutes ?? []).some((h) => h.x === c.x && h.y === c.y)));
     const replay = cloneLevel(l);
     for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
     assert.ok(isSolved(replay));

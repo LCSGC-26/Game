@@ -20,6 +20,7 @@ import {
   CRATE_COLOR,
   type Dir,
   DIR_VECTORS,
+  entryAllowed,
   type Level,
   type Move,
   type Side,
@@ -50,11 +51,9 @@ class SearchModel {
   readonly kilns: Uint8Array;
   readonly hasKilns: boolean;
   readonly hasWet: boolean;
-  /** Per cell: index into ALL_DIRS of a chute's arrow, or -1. */
-  readonly chuteDir: Int8Array;
-  readonly hasChutes: boolean;
-  /** Per block: 0 free, 1 left/right only, 2 up/down only. */
-  readonly rails: Int8Array;
+  /** Per cell: bit i set when a block may enter moving ALL_DIRS[i]; 0 means no rule. */
+  readonly entryMask: Uint8Array;
+  readonly hasEntryRules: boolean;
   private readonly gateLanes: Uint8Array;
   /** Per gate lane: key colour + 1 for a kiln door, 0 for an ordinary gate. */
   private readonly gateKeys: Int8Array;
@@ -78,7 +77,6 @@ class SearchModel {
     this.xOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.x))));
     this.yOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.y))));
     this.colors = Int8Array.from(playable.map((b) => b.color));
-    this.rails = Int8Array.from(playable.map((b) => (b.rail === 'h' ? 1 : b.rail === 'v' ? 2 : 0)));
 
     this.baseGrid = new Uint8Array(level.width * level.height);
     for (const b of level.blocks) {
@@ -93,9 +91,15 @@ class SearchModel {
     this.kilns = new Uint8Array(level.width * level.height);
     for (const c of level.kilns ?? []) this.kilns[c.y * level.width + c.x] = 1;
     this.hasWet = (level.wet?.length ?? 0) > 0;
-    this.chuteDir = new Int8Array(level.width * level.height).fill(-1);
-    for (const c of level.chutes ?? []) this.chuteDir[c.y * level.width + c.x] = ALL_DIRS.indexOf(c.dir);
-    this.hasChutes = (level.chutes?.length ?? 0) > 0;
+    this.entryMask = new Uint8Array(level.width * level.height);
+    for (const c of [...(level.chutes ?? []), ...(level.tracks ?? [])]) {
+      let mask = 0;
+      ALL_DIRS.forEach((d, i) => {
+        if (entryAllowed(c, d)) mask |= 1 << i;
+      });
+      this.entryMask[c.y * level.width + c.x] = mask;
+    }
+    this.hasEntryRules = (level.chutes?.length ?? 0) + (level.tracks?.length ?? 0) > 0;
     this.hasKilns = (level.kilns?.length ?? 0) > 0;
 
     const colorCount = Math.max(1, ...level.gates.map((g) => g.color + 1));
@@ -178,13 +182,10 @@ class SearchModel {
   slide(state: Int8Array, grid: Uint8Array, index: number, dir: Dir): { distance: number; exits: boolean } {
     const px = state[index * SLOTS];
     if (px === EXITED) return { distance: 0, exits: false };
-    const rail = this.rails[index];
-    if (rail === 1 && (dir === 'up' || dir === 'down')) return { distance: 0, exits: false };
-    if (rail === 2 && (dir === 'left' || dir === 'right')) return { distance: 0, exits: false };
     const py = state[index * SLOTS + 1];
     const shape = this.shapes[index];
     const vec = DIR_VECTORS[dir];
-    const dirIndex = ALL_DIRS.indexOf(dir);
+    const dirBit = 1 << ALL_DIRS.indexOf(dir);
     const side = sideForDir(dir);
     const limit = this.width + this.height;
     const self = index + 1;
@@ -200,9 +201,9 @@ class SearchModel {
         }
         const occupant = grid[ny * this.width + nx];
         if (occupant !== 0 && occupant !== self) return { distance: step - 1, exits: false };
-        if (this.hasChutes) {
-          const chute = this.chuteDir[ny * this.width + nx];
-          if (chute !== -1 && chute !== dirIndex && !this.held(px, py, shape, vec, step, nx, ny)) {
+        if (this.hasEntryRules) {
+          const mask = this.entryMask[ny * this.width + nx];
+          if (mask !== 0 && !(mask & dirBit) && !this.held(px, py, shape, vec, step, nx, ny)) {
             return { distance: step - 1, exits: false };
           }
         }
