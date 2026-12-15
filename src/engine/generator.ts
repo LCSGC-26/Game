@@ -14,8 +14,9 @@
 
 import { solve } from './solver.ts';
 import { Rng, seedForLevel } from './rng.ts';
-import { applyMove, findBlock, legalMoves, maxSlide } from './board.ts';
+import { applyMove, findBlock, laneOf, legalMoves, maxSlide } from './board.ts';
 import {
+  blockCells,
   type Block,
   type Cell,
   cloneLevel,
@@ -104,29 +105,57 @@ export interface Obstacles {
   wet: number;
   /** Kiln doors: gates keyed to another colour. */
   doors: number;
+  /** One-way chutes (chapter 11 on). */
+  chutes: number;
+  /** Blocks on rails (chapter 12 on). */
+  rails: number;
 }
 
-const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0 };
+const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0 };
+
+/** Older obstacles that come back as a second obstacle from level 201. */
+const OLDER: Array<'raw' | 'wet' | 'doors'> = ['raw', 'wet', 'doors'];
 
 /**
  * First level of each obstacle, per heat. The first level an obstacle
  * appears on has that obstacle alone, so its tip card has a clear example.
  */
-export const OBSTACLE_START: Record<Heat, Record<keyof Obstacles, number>> = {
+export const OBSTACLE_START: Record<Heat, Record<'raw' | 'wet' | 'doors', number>> = {
   warm: { raw: 30, wet: 60, doors: 100 },
   hot: { raw: 20, wet: 40, doors: 70 },
   white: { raw: 10, wet: 25, doors: 50 },
 };
 
 export function obstaclesFor(id: number, heat: Heat): Obstacles {
+  if (id > 200) return laterObstacles(id);
   const start = OBSTACLE_START[heat];
   for (const kind of ['raw', 'wet', 'doors'] as const) {
     if (id === start[kind]) return { ...NO_OBSTACLES, [kind]: 1 };
   }
   // A second raw block and a second wet patch arrive 40 levels after the first.
-  const count = (kind: keyof Obstacles, max: number): number =>
+  const count = (kind: 'raw' | 'wet' | 'doors', max: number): number =>
     id < start[kind] ? 0 : Math.min(max, 1 + Math.floor((id - start[kind]) / 40));
-  return { raw: count('raw', 2), wet: count('wet', 2), doors: count('doors', 1) };
+  return { ...NO_OBSTACLES, raw: count('raw', 2), wet: count('wet', 2), doors: count('doors', 1) };
+}
+
+/**
+ * Levels 201 on, the same in every heat: each chapter's new obstacle on every
+ * level, alone on the chapter's first three so its tip card has a clear
+ * example, then with one older obstacle on alternate levels.
+ */
+function laterObstacles(id: number): Obstacles {
+  const chapter = Math.ceil((id - 200) / 20) + 10;
+  const pos = (id - 201) % 20;
+  const o: Obstacles = { ...NO_OBSTACLES };
+  if (chapter === 11) {
+    o.chutes = pos < 10 ? 2 : 3;
+    if (pos >= 3 && id % 2 === 0) o[OLDER[seedForLevel(id) % OLDER.length]] = 1;
+  } else {
+    o.rails = pos < 10 ? 1 : 2;
+    if (pos >= 3 && id % 2 === 1) o.chutes = 2;
+    if (pos >= 3 && id % 2 === 0) o[OLDER[seedForLevel(id) % OLDER.length]] = 1;
+  }
+  return o;
 }
 
 /**
@@ -172,6 +201,8 @@ function warmProfile(id: number): DifficultyProfile {
   if (id <= 25) return band(6, 6, 5, 3, 1, [3, 9], [2, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 50) return band(6, 6, 6, 3, 1, [4, 11], [3, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 90) return band(6, 7, 6, 3, 2, [5, 13], [3, 2], SHAPES, [3, 5]);
+  // Chapters 11 and 12: one more setup move allowed, the gentle rise past 200.
+  if (id > 200) return band(6, 7, 6, 3, 2, [5, 14], [3, 2], SHAPES, [3, 5]);
   // The curve stops at 91: later levels stay at this level of planning
   // rather than climbing. (Roomier 7x7 boards were tried and needed less
   // thought, not more.)
@@ -181,12 +212,14 @@ function warmProfile(id: number): DifficultyProfile {
 function hotProfile(id: number): DifficultyProfile {
   // Same tray as the Warm plateau, climbed further: between Warm and White-hot.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 13], [4, 2], SHAPES, [3, 5]);
+  if (id > 200) return band(6, 7, 6, 3, 2, [5, 15], [4, 2], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [5, 14], [4, 2], SHAPES, [3, 5]);
 }
 
 function whiteProfile(id: number): DifficultyProfile {
   // Tight 6x7 trays: the build climbs these longest, for the deepest plans.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 14], [4, 3], SHAPES, [3, 5]);
+  if (id > 200) return band(6, 7, 6, 3, 2, [6, 16], [4, 3], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [6, 15], [4, 3], SHAPES, [3, 5]);
 }
 
@@ -490,8 +523,7 @@ function buildCandidate(
     gates: [...gates.values()],
     minMoves: 0,
   };
-  placeObstacles(rng, level, profile.obstacles, occupied);
-  return level;
+  return placeObstacles(rng, level, profile.obstacles, occupied) ? level : null;
 }
 
 /**
@@ -499,10 +531,10 @@ function buildCandidate(
  * board may no longer be winnable: the solver run that follows is what
  * decides, and an unwinnable candidate is simply skipped.
  */
-function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: Uint8Array): void {
+function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: Uint8Array): boolean {
   // No obstacles: touch nothing, not even the random stream, so boards
   // before an obstacle's first level stay exactly as they were.
-  if (obstacles.raw + obstacles.wet + obstacles.doors === 0) return;
+  if (obstacles.raw + obstacles.wet + obstacles.doors + obstacles.chutes + obstacles.rails === 0) return true;
   const free = rng.shuffle(
     [...Array(level.width * level.height).keys()].filter((i) => !occupied[i]).map((i) => ({ x: i % level.width, y: Math.floor(i / level.width) })),
   );
@@ -527,6 +559,32 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     const [door, keyGate] = rng.shuffle([...level.gates]);
     door.key = keyGate.color;
   }
+  // Rules added from level 201 come after the older ones, so the random
+  // stream for raw, wet and doors is unchanged by them.
+  const interior = (c: Cell): boolean => c.x > 0 && c.y > 0 && c.x < level.width - 1 && c.y < level.height - 1;
+  if (obstacles.chutes > 0) {
+    const cells = free.filter(interior).slice(0, obstacles.chutes);
+    if (cells.length < obstacles.chutes) return false;
+    const taken = new Set(cells.map((c) => c.y * level.width + c.x));
+    for (let i = free.length - 1; i >= 0; i--) if (taken.has(free[i].y * level.width + free[i].x)) free.splice(i, 1);
+    level.chutes = cells.map((c) => ({ ...c, dir: rng.pick(ALL_DIRS) }));
+  }
+  if (obstacles.rails > 0) {
+    // A rail runs toward the block's own gate, and only on a block already
+    // lined up with it, so the block can still reach its way out.
+    const railed = playable.filter((b) => {
+      const gate = level.gates.find((g) => g.color === b.color);
+      if (!gate || b.raw) return false;
+      const lanes = blockCells(b).map((c) => laneOf(c, gate.side));
+      return lanes.every((lane) => lane >= gate.start && lane < gate.start + gate.length);
+    });
+    if (railed.length < obstacles.rails) return false;
+    for (const b of railed.slice(0, obstacles.rails)) {
+      const side = level.gates.find((g) => g.color === b.color)!.side;
+      b.rail = side === 'left' || side === 'right' ? 'h' : 'v';
+    }
+  }
+  return true;
 }
 
 export interface GenerateOptions {

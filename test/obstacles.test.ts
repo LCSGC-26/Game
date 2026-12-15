@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { applyMove, encodeState, isSolved, legalMoves, maxSlide } from '../src/engine/board.ts';
 import { solve } from '../src/engine/solver.ts';
+import { generateLevel, obstaclesFor } from '../src/engine/generator.ts';
 import { cloneLevel, type Block, type Level } from '../src/engine/types.ts';
 import { Rng } from '../src/engine/rng.ts';
 
@@ -196,5 +197,61 @@ describe('one-way chutes and rails', () => {
     const c = cloneLevel(l);
     c.chutes![0].dir = 'right';
     assert.equal(l.chutes![0].dir, 'left');
+  });
+});
+
+describe('obstacles from level 201', () => {
+  const HEATS_ALL = ['warm', 'hot', 'white'] as const;
+  const older = (o: ReturnType<typeof obstaclesFor>): number => o.raw + o.wet + o.doors;
+
+  it('levels up to 200 get no chutes or rails', () => {
+    for (const h of HEATS_ALL) {
+      for (let id = 1; id <= 200; id++) {
+        const o = obstaclesFor(id, h);
+        assert.equal(o.chutes + o.rails, 0, `${h} ${id}`);
+      }
+    }
+  });
+
+  it('chapter 11 opens with chutes alone, in every heat', () => {
+    for (const h of HEATS_ALL) {
+      assert.deepEqual(obstaclesFor(201, h), { raw: 0, wet: 0, doors: 0, chutes: 2, rails: 0 });
+    }
+    assert.equal(obstaclesFor(211, 'warm').chutes, 3);
+  });
+
+  it('chapter 12 opens with rails alone and keeps chutes coming back', () => {
+    for (const h of HEATS_ALL) {
+      assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1 });
+    }
+    assert.equal(obstaclesFor(231, 'warm').rails, 2);
+    assert.equal(obstaclesFor(225, 'warm').chutes, 2);
+  });
+
+  it('one older obstacle on even levels after the first three of a chapter', () => {
+    for (let id = 201; id <= 240; id++) {
+      const pos = (id - 201) % 20;
+      const expected = pos >= 3 && id % 2 === 0 ? 1 : 0;
+      assert.equal(older(obstaclesFor(id, 'warm')), expected, `level ${id}`);
+    }
+  });
+
+  it('level 201 has two interior chutes and a winning solution', () => {
+    const l = generateLevel(201, { maxStatesPerSolve: 60_000 });
+    assert.equal(l.chutes?.length, 2);
+    for (const c of l.chutes!) {
+      assert.ok(c.x > 0 && c.y > 0 && c.x < l.width - 1 && c.y < l.height - 1);
+    }
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
+  });
+
+  it('level 221 has one railed block and a winning solution', () => {
+    const l = generateLevel(221, { maxStatesPerSolve: 60_000 });
+    assert.equal(l.blocks.filter((b) => b.rail).length, 1);
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
   });
 });
