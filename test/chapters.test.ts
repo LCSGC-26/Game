@@ -18,6 +18,8 @@ describe('chapter maps', () => {
     assert.equal(chapterOf(20).n, 1);
     assert.equal(chapterOf(21).n, 2);
     assert.equal(chapterOf(200).n, 10);
+    assert.equal(chapterOf(201).n, 11);
+    assert.equal(chapterOf(240).n, 12);
   });
 
   it('have their art in public/maps', () => {

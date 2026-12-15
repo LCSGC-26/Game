@@ -1,5 +1,5 @@
-// Builds the maps and game-screen backgrounds for chapters 2 to 10, plus two
-// overview pages covering all ten chapters. Chapter 1 keeps its own scripts.
+// Builds the maps and game-screen backgrounds for chapters 2 on, plus two
+// overview pages covering every chapter. Chapter 1 keeps its own scripts.
 // Run: node design/maps/build-chapters.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TILES, shade, tint, rnd, f, shadow, tree, bush, rock, flower, tuft, kiln, pot, tileStack, cloud, cottage, star } from './kit.mjs';
@@ -155,6 +155,33 @@ const CHAPTERS = [
     bgBands: ['#b9dc74', '#b5d970', '#b9dc74', '#aad369', '#e3a071'],
     horizon: [(x, y, s) => tree(x, y, s, '#58bf52'), (x, y, s) => kiln(x, y, s), (x, y, s) => P.banner(x, y, s * 0.9, TILES[1]), (x, y, s) => P.greatKiln(x - 62, y, s * 0.55), (x, y, s) => P.banner(x, y, s * 0.9, TILES[3]), (x, y, s) => tree(x, y, s, '#3fae5a')],
     front: [(x, y) => P.banner(x + 4, y, 1.2, TILES[0]), (x, y) => P.banner(x - 14, y, 1.2, TILES[3]), (x, y) => kiln(x, y, 0.86), (x, y) => cottage(x, y, 0.9, TILES[5]), (x, y) => P.brazier(x, y, 1.2), (x, y) => tileStack(x, y, 1), (x, y) => bush(x, y, 0.9), pots(2, 0), (x, y) => P.brazier(x - 6, y, 1.1)],
+  },
+  {
+    n: 11, id: 'potters-harbour', name: "Potters' Harbour", sky: '#c4e8f6', sun: [70, 64, 24, '#ffd556', '#ffe9a3'], far: ['#86cdea', '#6fc1e4'], phase: 5.4,
+    bands: ['#4fb3e2', '#47a9d8', '#4fb3e2', '#47a9d8', '#d9d0c0', '#cfc5b3', '#d9d0c0', '#a4e07a', '#98d96e', '#a4e07a'], foam: 4, road: { under: '#7d776c', bed: '#bdb5a6', pu: '#a29a8a', paver: '#efe9dc' },
+    scatter: (x, y, i, bg) => ((bg ? y < 330 : y < 730) ? glint(x, y) : (bg ? y < 668 : y < 1090) ? pebble(x, y, '#b9ae9a') : meadow(x, y, i)), scatterCount: 100,
+    gate: { a: '#2f6f9f', d: '#1f4f75', l: '#5a97c4' },
+    decor: [[1510, 0, 34, (x, y) => cottage(x, y, 1, TILES[2])], [1440, 1, 28, T('#3fae5a')], [1370, 0, 36, (x, y) => kiln(x, y, 0.95)], [1300, 1, 22, pots(0, 4)], [1230, 0, 28, T('#58bf52', 0.9)],
+      [1150, 1, 34, (x, y) => cottage(x, y, 0.95, TILES[5])], [1060, 0, 22, (x, y) => P.crates(x, y, 1.1)], [990, 1, 36, (x, y) => kiln(x, y, 0.9)], [920, 0, 10, (x, y) => P.lampPost(x, y, 1.1)], [860, 1, 20, (x, y) => tileStack(x, y, 1.1)],
+      [790, 0, 22, pots(2, 1)], [760, 1, 10, (x, y) => P.lampPost(x, y, 1.1)], [660, 0, 22, (x, y) => P.sailboat(x, y, 1.1, TILES[1])], [600, 1, 12, (x, y) => P.buoy(x, y, 1.1)], [520, 0, 30, (x, y) => P.lighthouse(x, y, 1.05)],
+      [440, 1, 22, (x, y) => P.sailboat(x, y, 1, TILES[3])], [360, 0, 12, (x, y) => P.buoy(x, y, 1)], [290, 1, 22, (x, y) => P.sailboat(x, y, 0.9, TILES[0])], [620, 2, 22, (x, y) => P.sailboat(x, y, 0.95, TILES[4])], [470, 3, 12, (x, y) => P.buoy(x, y, 1.1)]],
+    bgBands: ['#4fb3e2', '#d9d0c0', '#cfc5b3', '#d9d0c0', '#a4e07a'], bgFoam: 1,
+    horizon: [(x, y, s) => P.sailboat(x, y, s * 1.2, TILES[1]), (x, y, s) => P.lighthouse(x, y, s * 0.9), (x, y, s) => kiln(x, y, s), (x, y, s) => P.sailboat(x, y, s * 1.1, TILES[3]), (x, y, s) => kiln(x, y, s * 0.9), (x, y, s) => P.buoy(x, y, s * 1.4)],
+    front: [(x, y) => P.lampPost(x + 4, y, 1.2), (x, y) => P.lampPost(x - 4, y, 1.2), (x, y) => kiln(x, y, 0.86), (x, y) => cottage(x, y, 0.9, TILES[2]), (x, y) => P.crates(x + 6, y, 1), pots(0, 4), (x, y) => tileStack(x, y, 1), (x, y) => P.crates(x - 30, y, 0.9), (x, y) => rock(x, y, 0.7)],
+  },
+  {
+    n: 12, id: 'rice-terraces', name: 'Rice Terraces', sky: '#cdeef6', sun: [300, 62, 24, '#ffd556', '#ffe9a3'], far: ['#9fd6a0', '#86c98c'], phase: 0.9,
+    bands: ['#8fd06a', '#7ccdbf', '#86ca62', '#7ccdbf', '#8fd06a', '#7ccdbf', '#86ca62', '#7ccdbf', '#8fd06a', '#86ca62'], road: { under: '#8a6b47', bed: '#cfae7c', pu: '#b8935e', paver: '#f2dfb6' },
+    water: { y: 1010, half: 34, bank: '#8fd06a', deep: '#2f8fbf', fill: '#55b3dd', glint: '#a8e4fb', bridge: 'wood' },
+    scatter: (x, y, i, bg) => ([1, 3, 5, 7].includes(bandOf(y)) && !bg ? (i % 3 === 0 ? glint(x, y) : tuftC(x, y, '#4f9a3f')) : i % 4 === 0 ? flower(x, y, PETALS[i % 5], 0.9) : tuftC(x, y, '#5aa844')), scatterCount: 150,
+    gate: { a: '#c8553d', d: '#963b29', l: '#e27a62' },
+    decor: [[1510, 0, 38, (x, y) => P.pavilion(x, y, 0.9)], [1440, 1, 12, (x, y) => P.reeds(x, y, 1.2)], [1370, 0, 34, (x, y) => cottage(x, y, 1, TILES[3])], [1290, 1, 12, (x, y) => P.stoneLamp(x, y, 1.2)], [1220, 0, 18, (x, y) => P.scarecrow(x, y, 1.05, TILES[1])],
+      [1150, 1, 28, T('#3fae5a')], [900, 0, 12, (x, y) => P.reeds(x, y, 1.2)], [850, 1, 34, (x, y) => P.waterwheel(x, y, 0.9)], [780, 0, 12, (x, y) => P.stoneLamp(x, y, 1.2)], [700, 1, 38, (x, y) => P.pavilion(x, y, 0.85)],
+      [630, 0, 18, (x, y) => P.scarecrow(x, y, 1.05)], [560, 1, 28, T('#2f9d63', 0.9)], [490, 0, 34, (x, y) => cottage(x, y, 0.95, TILES[0])], [420, 1, 12, (x, y) => P.reeds(x, y, 1.1)], [350, 0, 28, T('#58bf52', 0.85)],
+      [290, 1, 12, (x, y) => P.stoneLamp(x, y, 1.1)]],
+    bgBands: ['#8fd06a', '#7ccdbf', '#86ca62', '#7ccdbf', '#8fd06a'],
+    horizon: [(x, y, s) => tree(x, y, s, '#3fae5a'), (x, y, s) => P.pavilion(x, y, s), (x, y, s) => tree(x, y, s * 0.9, '#2f9d63'), (x, y, s) => P.stoneLamp(x, y, s * 1.3), (x, y, s) => cottage(x, y, s, TILES[3]), (x, y, s) => tree(x, y, s, '#58bf52')],
+    front: [T('#2f9d63', 0.72), T('#58bf52', 0.7), (x, y) => P.pavilion(x + 4, y, 0.82), (x, y) => P.waterwheel(x, y, 0.85), (x, y) => P.stoneLamp(x + 8, y, 1.2), (x, y) => P.reeds(x, y, 1.3), (x, y) => P.scarecrow(x, y, 1), (x, y) => bush(x - 20, y, 0.8), (x, y) => rock(x, y, 0.7)],
   },
 ];
 
@@ -313,7 +340,7 @@ const HEAD = (title) => `<!doctype html>
 <meta charset="utf-8">
 <title>${title}</title>
 <style>
-  /* Overview of all ten chapters. Open straight from disk. Not game code. */
+  /* Overview of every chapter. Open straight from disk. Not game code. */
   @font-face { font-family: 'Baloo 2'; src: url('../../public/fonts/baloo2.woff2') format('woff2'); font-weight: 400 800; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 28px 32px 36px; background: #ecebe7; color: #26262a; font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; width: max-content; }
@@ -338,13 +365,13 @@ const HEAD = (title) => `<!doctype html>
 </style>
 </head>
 <body>`;
-writeFileSync(OUT + 'all-maps.html', `${HEAD('Glazeway: all ten chapter maps')}
-<h1>The Glazeway: all ten chapter maps</h1>
+writeFileSync(OUT + 'all-maps.html', `${HEAD('Glazeway: every chapter map')}
+<h1>The Glazeway: every chapter map</h1>
 <p class="lede">Each map is 375 by ${MAP_H} and holds 20 levels. All are shown with the same demo progress (11 cleared, the 12th next) so every tile state is visible.</p>
 <div class="row">${all.map((c) => `<div class="col"><h2>${c.n}. ${c.name}<small>${c.n * 20 - 19} to ${c.n * 20}</small></h2><div class="full">${open(MAP_H)}${c.art}${nodesSvg(c.NODES, c.n * 20 - 19, c.locked)}</svg></div></div>`).join('')}</div>
 <script>
 // Add ?from=4&count=3 to the address to show only some chapters (used for close-up checks).
-const q = new URLSearchParams(location.search), from = Number(q.get('from') || 1), count = Number(q.get('count') || 10);
+const q = new URLSearchParams(location.search), from = Number(q.get('from') || 1), count = Number(q.get('count') || 99);
 document.querySelectorAll('.col').forEach((el, i) => { if (i + 1 < from || i + 1 >= from + count) el.style.display = 'none'; });
 </script>
 </body>
@@ -363,11 +390,12 @@ const phone = (c) => `<div><h2>${c.n}. ${c.name}</h2><div class="phone">${open(B
   <div class="chip back">${IC.back}</div><div class="chip level"><small>LEVEL</small>${c.n * 20 - 8}</div><div class="chip coins"><span class="coin"></span>640</div><div class="moves">3 moves · par 6</div><canvas></canvas>
   <div class="chip btn undo">${IC.undo}</div><div class="chip hint">${IC.hint}</div><div class="chip btn restart">${IC.restart}</div>
   <div class="label" style="left:61px">Undo</div><div class="label" style="left:187.500px">Hint</div><div class="label" style="left:314px">Restart</div></div></div>`;
-writeFileSync(OUT + 'all-backgrounds.html', `${HEAD('Glazeway: all ten game-screen backgrounds')}
-<h1>The Glazeway: all ten game-screen backgrounds</h1>
+writeFileSync(OUT + 'all-backgrounds.html', `${HEAD('Glazeway: every game-screen background')}
+<h1>The Glazeway: every game-screen background</h1>
 <p class="lede">Each chapter's background behind the board, shown with the default Slate theme. The board, tiles and buttons follow whichever theme the player has picked.</p>
 <div class="row" style="margin-bottom:34px">${all.slice(0, 5).map(phone).join('')}</div>
-<div class="row">${all.slice(5).map(phone).join('')}</div>
+<div class="row" style="margin-bottom:34px">${all.slice(5, 10).map(phone).join('')}</div>
+<div class="row">${all.slice(10).map(phone).join('')}</div>
 <script>
 const SLATE = { id: 'slate', tray: '#515f73', trayEdge: '#2b3342', trayLip: '#71819a', floor: '#252c3b', channel: '#12151f', crate: '#77839a' };
 ${renderer}
