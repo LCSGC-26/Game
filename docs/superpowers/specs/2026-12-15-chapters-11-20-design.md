@@ -73,13 +73,21 @@ across the arrow stops the slide just before the chute, like a wall.
 - Not on the outer ring of cells, so a gate lane is never cut off by
   accident. Not under a block at the start.
 
-**Rails (chapter 12).** A railed block can only slide along one axis:
-`rail: 'h'` blocks move left and right, `rail: 'v'` up and down.
+**Rails (chapter 12).** A rail track is a straight run of two or three
+floor cells. A block may slide *along* the rails but never *across* them: it
+cannot enter a track cell moving across the track's axis. A block already on
+a track cell may leave it any way.
 
-- Data: `Block.rail?: 'h' | 'v'`.
-- The generator gives a block the axis of its own gate's wall (a block whose
-  gate is on the left or right gets `'h'`), so most candidates stay
-  solvable. The solver has the final word.
+- Data: `Level.tracks?: { x, y, axis: 'h' | 'v' }[]`.
+- Inside the outer ring, never on a chute or under a block at the start.
+- The build only keeps a rail-track level where lifting the tracks would
+  make the par shorter, so the rails always change the puzzle.
+- Changed during the build (15 December): the first version put rails on a
+  block ("this block only slides one way"). Lined up with its own gate, such
+  a block almost never needed to move any other way, so the rail changed the
+  puzzle on 0 of 400 tries. Floor tracks constrain every block that has to
+  cross them, and from the player's side the rule is still "slides along the
+  rails".
 
 `src/engine/board.ts` stays the one source of truth for movement and
 winning; the solver mirrors it, and a test checks that they agree on every
@@ -96,7 +104,11 @@ move of every new level.
   level's seed) on alternate levels. The chapter's first three levels have
   only the new obstacle.
   - Chutes: two on the first levels, three from level 211.
-  - Rails: one railed block, two from level 231.
+  - Rail tracks: one track, two from level 231; chutes return on alternate
+    levels.
+- The build prefers any board inside its band over one above it, however
+  much planning the higher one needs (a par-23 level 229 slipped through
+  before this).
 
 ## Chapter maps
 
@@ -110,7 +122,7 @@ its top; chapter 11's map starts below the harbour.
 New cards, in the existing style and voice:
 
 - **One-way chute:** "Blocks can only slide onto it the way the arrow points."
-- **Rails:** "This block only slides along its groove."
+- **Rails:** "Blocks slide along the rails, never across them."
 
 ## Working in batches
 

@@ -3,6 +3,32 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
+## 1.4.0 in progress (from 15 December 2026): chapters 11 to 20
+
+Ten new chapters, levels 201 to 400, built two at a time and released
+together as 1.4.0. Design: `docs/superpowers/specs/2026-12-15-chapters-11-20-design.md`.
+Nothing here is on Play yet, so any level above 200 may still change.
+
+| Ch | Levels | Setting | New obstacle | State |
+|---|---|---|---|---|
+| 11 | 201-220 | Potters' Harbour | One-way chutes | Built 15 Dec |
+| 12 | 221-240 | Rice Terraces | Rail tracks | Built 15 Dec |
+| 13 | 241-260 | Fern Gully | Cracked tiles | To do |
+| 14 | 261-280 | Old Mill | Heavy blocks | To do |
+| 15 | 281-300 | Coral Reef | Glaze pools | To do |
+| 16 | 301-320 | Red Centre | Nested pots | To do |
+| 17 | 321-340 | Clocktower | Paired blocks | To do |
+| 18 | 341-360 | Aurora Fjord | Turntables | To do |
+| 19 | 361-380 | Starlit Observatory | Shared gates | To do |
+| 20 | 381-400 | The Lantern Kiln | All mixed | To do |
+
+How to add a pair: engine rule in `board.ts` and the solver, schedule in
+`laterObstacles()` in `generator.ts`, art and tip card, a config in
+`design/maps/build-chapters.mjs` and `scripts/import-chapter-maps.mjs`, then
+`node scripts/build-levels.ts <last> --only warm:<from>-<last>,hot:...,white:...`.
+At release: the "200 levels" wording in the store listing and copy, the
+version bump, and a phone check of every new obstacle.
+
 ## 1.3.5 (10 December 2026): Christmas season, sent for production review at 100%
 
 versionCode 12. Everything in docs/superpowers/specs/2026-12-07-christmas-season-design.md:
