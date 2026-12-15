@@ -38,6 +38,18 @@ export interface Block {
    * has slid over or onto a kiln tile, which fires it for good.
    */
   raw?: boolean;
+  /** Heavy stone: slides at most one cell per move. */
+  heavy?: boolean;
+}
+
+/**
+ * A cracked floor tile. It takes one crossing: once a block that was on it
+ * moves off, it caves in for good and acts as a wall.
+ */
+export interface Crack {
+  x: number;
+  y: number;
+  broken?: boolean;
 }
 
 /** A one-way chute: a block may only slide onto this cell moving in `dir`. */
@@ -91,6 +103,8 @@ export interface Level {
   chutes?: Chute[];
   /** Rail tracks: floor cells a block may only enter along the rails. */
   tracks?: Track[];
+  /** Cracked tiles, and whether each has caved in yet. */
+  cracks?: Crack[];
   /** Length of the shortest solution, proven by the solver at build time. */
   minMoves: number;
   /**
@@ -121,6 +135,7 @@ export function cloneLevel(level: Level): Level {
     wet: level.wet?.map((c) => ({ ...c })),
     chutes: level.chutes?.map((c) => ({ ...c })),
     tracks: level.tracks?.map((c) => ({ ...c })),
+    cracks: level.cracks?.map((c) => ({ ...c })),
     solution: level.solution?.map((m) => ({ ...m })),
   };
 }

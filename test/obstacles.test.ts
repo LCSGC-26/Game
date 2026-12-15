@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { applyMove, encodeState, isSolved, legalMoves, maxSlide } from '../src/engine/board.ts';
 import { solve } from '../src/engine/solver.ts';
 import { generateLevel, obstaclesFor } from '../src/engine/generator.ts';
+import { Session } from '../src/game/session.ts';
 import { cloneLevel, type Block, type Level } from '../src/engine/types.ts';
 import { Rng } from '../src/engine/rng.ts';
 
@@ -271,5 +272,111 @@ describe('obstacles from level 201', () => {
     const replay = cloneLevel(l);
     for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
     assert.ok(isSolved(replay));
+  });
+});
+
+describe('cracked tiles and heavy blocks', () => {
+  it('a cracked tile caves in once a block slides over it', () => {
+    const l = board([block(0, 0, 0, 0), block(1, 0, 4, 0)], {
+      cracks: [{ x: 2, y: 0 }],
+      gates: [{ side: 'left', start: 0, length: 1, color: 0 }],
+    });
+    assert.ok(applyMove(l, { blockId: 1, dir: 'left', distance: 3 }).ok);
+    assert.equal(l.cracks![0].broken, true);
+    // The broken tile is now a wall.
+    assert.deepEqual(maxSlide(l, find(l, 1), 'right'), { distance: 0, exits: false });
+  });
+
+  it('a block resting on a cracked tile does not break it until it leaves', () => {
+    const l = board([block(0, 0, 0, 0)], { cracks: [{ x: 2, y: 0 }] });
+    applyMove(l, { blockId: 0, dir: 'right', distance: 2 });
+    assert.equal(l.cracks![0].broken, undefined);
+    applyMove(l, { blockId: 0, dir: 'right', distance: 1 });
+    assert.equal(l.cracks![0].broken, true);
+    assert.deepEqual(maxSlide(l, find(l, 0), 'left'), { distance: 0, exits: false });
+  });
+
+  it('a block leaving the board over a cracked tile breaks it', () => {
+    const l = board([block(0, 0, 0, 0)], { cracks: [{ x: 3, y: 0 }] });
+    assert.equal(applyMove(l, { blockId: 0, dir: 'right', distance: 5 }).exited, true);
+    assert.equal(l.cracks![0].broken, true);
+  });
+
+  it('the solver knows crossing a crack can shut a way out', () => {
+    // Both blocks need the same lane past the crack: only one may use it.
+    const l: Level = {
+      id: 1,
+      seed: 1,
+      width: 4,
+      height: 1,
+      blocks: [block(0, 0, 2, 0), block(1, 0, 3, 0)],
+      gates: [{ side: 'left', start: 0, length: 1, color: 0 }],
+      cracks: [{ x: 1, y: 0 }],
+      minMoves: 0,
+    };
+    assert.equal(solve(l).solved, false);
+    l.cracks = undefined;
+    assert.equal(solve(l).solved, true);
+  });
+
+  it('the solver and the board agree on cracked boards', () => {
+    const l = board([block(0, 0, 0, 0), block(1, 1, 3, 0)], {
+      cracks: [{ x: 2, y: 0 }],
+      gates: [
+        { side: 'right', start: 0, length: 1, color: 0 },
+        { side: 'left', start: 0, length: 1, color: 1 },
+      ],
+    });
+    const r = solve(l);
+    if (r.solved) {
+      const replay = cloneLevel(l);
+      for (const m of r.solution) assert.ok(applyMove(replay, m).ok);
+      assert.ok(isSolved(replay));
+    }
+  });
+
+  it('cloneLevel and encodeState carry broken cracks', () => {
+    const l = board([block(0, 0, 0, 0)], { cracks: [{ x: 2, y: 0 }] });
+    const before = encodeState(l);
+    const c = cloneLevel(l);
+    c.cracks![0].broken = true;
+    assert.equal(l.cracks![0].broken, undefined);
+    assert.notEqual(encodeState(c), before);
+  });
+
+  it('a heavy block moves one cell at a time', () => {
+    const l = board([block(0, 0, 0, 0, { heavy: true })]);
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 1, exits: false });
+    assert.equal(solve(l).minMoves, 5);
+  });
+
+  it('a heavy block next to its gate leaves in one move', () => {
+    const l = board([block(0, 0, 4, 0, { heavy: true })]);
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 1, exits: true });
+  });
+});
+
+describe('cracked tiles and heavy blocks in play', () => {
+  it('undo puts a caved-in tile back', () => {
+    const s = new Session(board([block(0, 0, 0, 0)], { cracks: [{ x: 1, y: 0 }] }));
+    s.beginGesture();
+    assert.ok(s.step(0, 'right', 1));
+    assert.ok(s.step(0, 'right', 1));
+    assert.ok(s.endGesture());
+    assert.equal(s.level.cracks![0].broken, true);
+    s.undo();
+    assert.equal(s.level.cracks![0].broken, undefined);
+  });
+
+  it('one drag moves a heavy block one cell at most', () => {
+    const s = new Session(board([block(0, 0, 0, 0, { heavy: true })]));
+    s.beginGesture();
+    assert.ok(s.step(0, 'right', 1));
+    assert.equal(s.step(0, 'right', 1), false);
+    assert.ok(s.endGesture());
+    s.beginGesture();
+    assert.ok(s.step(0, 'right', 1));
+    s.endGesture();
+    assert.equal(s.level.blocks[0].pos.x, 2);
   });
 });

@@ -54,6 +54,12 @@ class SearchModel {
   /** Per cell: bit i set when a block may enter moving ALL_DIRS[i]; 0 means no rule. */
   readonly entryMask: Uint8Array;
   readonly hasEntryRules: boolean;
+  /** Per block: 1 for heavy stone, which moves one cell per move. */
+  readonly heavy: Uint8Array;
+  /** Cell index of each cracked tile; its broken flag sits after the blocks in a state. */
+  readonly cracks: Int32Array;
+  /** Offset of the first crack flag in a state. */
+  readonly crackBase: number;
   private readonly gateLanes: Uint8Array;
   /** Per gate lane: key colour + 1 for a kiln door, 0 for an ordinary gate. */
   private readonly gateKeys: Int8Array;
@@ -77,6 +83,9 @@ class SearchModel {
     this.xOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.x))));
     this.yOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.y))));
     this.colors = Int8Array.from(playable.map((b) => b.color));
+    this.heavy = Uint8Array.from(playable.map((b) => (b.heavy ? 1 : 0)));
+    this.cracks = Int32Array.from((level.cracks ?? []).map((c) => c.y * level.width + c.x));
+    this.crackBase = this.count * SLOTS;
 
     this.baseGrid = new Uint8Array(level.width * level.height);
     for (const b of level.blocks) {
@@ -135,7 +144,10 @@ class SearchModel {
 
   /** State layout: SLOTS Int8 slots per block; x === EXITED means gone. */
   initialState(level: Level): Int8Array {
-    const state = new Int8Array(this.count * SLOTS);
+    const state = new Int8Array(this.count * SLOTS + this.cracks.length);
+    (level.cracks ?? []).forEach((c, i) => {
+      state[this.crackBase + i] = c.broken ? 1 : 0;
+    });
     const playable = level.blocks.filter((b) => b.kind === 'block');
     playable.forEach((b, i) => {
       if (b.exited) {
@@ -152,6 +164,9 @@ class SearchModel {
 
   fillGrid(state: Int8Array, grid: Uint8Array): void {
     grid.set(this.baseGrid);
+    for (let i = 0; i < this.cracks.length; i++) {
+      if (state[this.crackBase + i]) grid[this.cracks[i]] = CRATE_MARK;
+    }
     for (let i = 0; i < this.count; i++) {
       const px = state[i * SLOTS];
       if (px === EXITED) continue;
@@ -213,8 +228,42 @@ class SearchModel {
         return { distance: step - 1, exits: false };
       }
       if (this.hasWet && this.entersWet(px, py, shape, vec, step)) return { distance: step, exits: false };
+      if (this.heavy[index]) return { distance: 1, exits: false };
     }
     return { distance: limit, exits: false };
+  }
+
+  /**
+   * Marks in `next` every intact crack that block `index` covers before or
+   * during a move and does not cover at its end. Returns whether any broke.
+   */
+  breakCracks(state: Int8Array, next: Int8Array | null, index: number, dir: Dir, distance: number, exits: boolean): boolean {
+    if (this.cracks.length === 0) return false;
+    const px = state[index * SLOTS];
+    const py = state[index * SLOTS + 1];
+    const shape = this.shapes[index];
+    const vec = DIR_VECTORS[dir];
+    let broke = false;
+    for (let i = 0; i < this.cracks.length; i++) {
+      if (state[this.crackBase + i]) continue;
+      const cx = this.cracks[i] % this.width;
+      const cy = Math.floor(this.cracks[i] / this.width);
+      let covered = false;
+      let atEnd = false;
+      for (let step = 0; step <= distance; step++) {
+        for (let s = 0; s < shape.length; s += 2) {
+          if (px + shape[s] + vec.x * step === cx && py + shape[s + 1] + vec.y * step === cy) {
+            covered = true;
+            if (step === distance && !exits) atEnd = true;
+          }
+        }
+      }
+      if (covered && !atEnd) {
+        broke = true;
+        if (next) next[this.crackBase + i] = 1;
+      }
+    }
+    return broke;
   }
 
   /** Whether the block covered (nx, ny) one step earlier in this slide. */
@@ -328,7 +377,9 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
       if (state[i * SLOTS] === EXITED) continue;
       for (const dir of ALL_DIRS) {
         const reach = model.slide(state, grid, i, dir);
-        if (reach.exits) {
+        // An exit that caves in a crack can close a lane another block
+        // needs, so it is not free and must not be forced.
+        if (reach.exits && !model.breakCracks(state, null, i, dir, reach.distance, true)) {
           forced = { index: i, dir, distance: reach.distance };
           break outer;
         }
@@ -337,6 +388,7 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
 
     const expand = (index: number, dir: Dir, distance: number, exits: boolean): number | null => {
       const next = Int8Array.from(state);
+      model.breakCracks(state, next, index, dir, distance, exits);
       if (exits) {
         next[index * SLOTS] = EXITED;
         next[index * SLOTS + 1] = 0;

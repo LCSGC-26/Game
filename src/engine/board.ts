@@ -114,6 +114,9 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
   const limit = level.width + level.height;
   const wet = cellSet(level, level.wet);
   const rules = entryRules(level);
+  const caved = new Set((level.cracks ?? []).filter((c) => c.broken).map((c) => c.y * level.width + c.x));
+  // Heavy stone shifts one cell per move, however clear the way.
+  const reachLimit = block.heavy ? 1 : limit;
 
   for (let step = 1; step <= limit; step++) {
     let anyOutside = false;
@@ -126,7 +129,7 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
         continue;
       }
       const occupant = occupancy[next.y * level.width + next.x];
-      if (occupant !== -1 && occupant !== block.id) {
+      if ((occupant !== -1 && occupant !== block.id) || caved.has(next.y * level.width + next.x)) {
         blocked = true;
         break;
       }
@@ -163,6 +166,7 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
         if (!wasHere) return { distance: step, exits: false };
       }
     }
+    if (step === reachLimit) return { distance: step, exits: false };
   }
 
   return { distance: limit, exits: false };
@@ -189,12 +193,13 @@ export function applyMove(level: Level, move: Move): AppliedMove {
   if (move.distance > reach.distance) return { ok: false, exited: false };
 
   const exits = reach.exits && move.distance === reach.distance;
+  const vec = DIR_VECTORS[move.dir];
+  breakCracks(level, block, vec, move.distance, exits);
   if (exits) {
     block.exited = true;
     return { ok: true, exited: true };
   }
 
-  const vec = DIR_VECTORS[move.dir];
   if (block.raw && level.kilns?.length) {
     // Raw clay fires on any kiln tile it passes over or stops on.
     const kilns = cellSet(level, level.kilns);
@@ -211,6 +216,31 @@ export function applyMove(level: Level, move: Move): AppliedMove {
   }
   block.pos = { x: block.pos.x + vec.x * move.distance, y: block.pos.y + vec.y * move.distance };
   return { ok: true, exited: false };
+}
+
+/**
+ * Cracked tiles cave in under a block that moves off them: every intact
+ * crack the block covered before or during the move, and does not cover
+ * at the end of it (a block leaving the board covers nothing).
+ */
+function breakCracks(level: Level, block: Block, vec: Cell, distance: number, exits: boolean): void {
+  if (!level.cracks?.some((c) => !c.broken)) return;
+  const at = (step: number): Set<number> => {
+    const cells = new Set<number>();
+    for (const c of block.shape) {
+      const x = block.pos.x + c.x + vec.x * step;
+      const y = block.pos.y + c.y + vec.y * step;
+      if (x >= 0 && y >= 0 && x < level.width && y < level.height) cells.add(y * level.width + x);
+    }
+    return cells;
+  };
+  const covered = new Set<number>();
+  for (let step = 0; step <= distance; step++) for (const i of at(step)) covered.add(i);
+  const end = exits ? new Set<number>() : at(distance);
+  for (const c of level.cracks) {
+    const i = c.y * level.width + c.x;
+    if (!c.broken && covered.has(i) && !end.has(i)) c.broken = true;
+  }
 }
 
 /** Every legal move from the current position, for the solver. */
@@ -243,5 +273,6 @@ export function encodeState(level: Level): string {
     if (b.kind === 'crate') continue;
     key += b.exited ? 'x|' : `${b.pos.x},${b.pos.y}${b.raw ? 'r' : ''}|`;
   }
+  for (const c of level.cracks ?? []) key += c.broken ? '#' : '.';
   return key;
 }

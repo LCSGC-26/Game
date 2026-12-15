@@ -14,6 +14,8 @@ import { cloneLevel, type Cell, type Dir, type Level, type Move, blockCells } fr
 
 interface Snapshot {
   positions: Array<{ id: number; x: number; y: number; exited: boolean; raw: boolean }>;
+  /** Which cracked tiles had caved in. */
+  broken: boolean[];
   moves: number;
 }
 
@@ -44,6 +46,7 @@ export class Session {
         exited: b.exited,
         raw: b.raw === true,
       })),
+      broken: (this.level.cracks ?? []).map((c) => c.broken === true),
     };
   }
 
@@ -55,6 +58,9 @@ export class Session {
       block.exited = saved.exited;
       block.raw = saved.raw || undefined;
     }
+    (this.level.cracks ?? []).forEach((c, i) => {
+      c.broken = snapshot.broken[i] || undefined;
+    });
     this.moves = snapshot.moves;
   }
 
@@ -83,6 +89,15 @@ export class Session {
    * so the caller can keep the visual offset honest when a block is jammed.
    */
   step(blockId: number, dir: Dir, distance = 1): boolean {
+    // A drag walks a block one cell at a time, so heavy stone is held to one
+    // cell from where the gesture picked it up: one move, one cell.
+    const block = this.level.blocks.find((b) => b.id === blockId);
+    const start = this.history[this.history.length - 1]?.positions.find((p) => p.id === blockId);
+    if (block?.heavy && start) {
+      const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+      const away = Math.abs(block.pos.x + v[0] * distance - start.x) + Math.abs(block.pos.y + v[1] * distance - start.y);
+      if (away > 1) return false;
+    }
     return applyMove(this.level, { blockId, dir, distance }).ok;
   }
 
@@ -97,7 +112,7 @@ export class Session {
     const unchanged = previous.positions.every((saved) => {
       const block = this.level.blocks.find((b) => b.id === saved.id);
       return block && block.pos.x === saved.x && block.pos.y === saved.y && block.exited === saved.exited;
-    });
+    }) && (this.level.cracks ?? []).every((c, i) => (c.broken === true) === previous.broken[i]);
 
     if (unchanged) {
       this.history.pop();
