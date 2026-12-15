@@ -38,6 +38,15 @@ export interface Block {
    * has slid over or onto a kiln tile, which fires it for good.
    */
   raw?: boolean;
+  /** Rails: the block only slides along this axis (h = left/right, v = up/down). */
+  rail?: 'h' | 'v';
+}
+
+/** A one-way chute: a block may only slide onto this cell moving in `dir`. */
+export interface Chute {
+  x: number;
+  y: number;
+  dir: Dir;
 }
 
 /**
@@ -67,6 +76,8 @@ export interface Level {
   kilns?: Cell[];
   /** Wet clay: floor cells that stop a sliding block as it enters them. */
   wet?: Cell[];
+  /** One-way chutes: floor cells a block may only enter along their arrow. */
+  chutes?: Chute[];
   /** Length of the shortest solution, proven by the solver at build time. */
   minMoves: number;
   /**
@@ -95,6 +106,7 @@ export function cloneLevel(level: Level): Level {
     gates: level.gates.map((g) => ({ ...g })),
     kilns: level.kilns?.map((c) => ({ ...c })),
     wet: level.wet?.map((c) => ({ ...c })),
+    chutes: level.chutes?.map((c) => ({ ...c })),
     solution: level.solution?.map((m) => ({ ...m })),
   };
 }

@@ -138,3 +138,63 @@ describe('the solver agrees with the board rules', () => {
     assert.ok(solvable >= 20, `only ${solvable} of 60 boards were solvable`);
   });
 });
+
+describe('one-way chutes and rails', () => {
+  it('a block cannot slide onto a chute against its arrow', () => {
+    const l = board([block(0, 0, 0, 0)], { chutes: [{ x: 2, y: 0, dir: 'left' }] });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 1, exits: false });
+    assert.equal(solve(l).solved, false);
+  });
+
+  it('a block slides over a chute that points its way', () => {
+    const l = board([block(0, 0, 0, 0)], { chutes: [{ x: 2, y: 0, dir: 'right' }] });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 5, exits: true });
+    assert.equal(solve(l).solved, true);
+  });
+
+  it('a block on a chute may leave it any way', () => {
+    const l = board([block(0, 0, 2, 0)], {
+      chutes: [{ x: 2, y: 0, dir: 'right' }],
+      gates: [{ side: 'left', start: 0, length: 1, color: 0 }],
+    });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'left'), { distance: 3, exits: true });
+    assert.equal(solve(l).solved, true);
+  });
+
+  it('a long block whose tail is on a chute can still back off it', () => {
+    const two = [{ x: 0, y: 0 }, { x: 1, y: 0 }];
+    const l = board([block(0, 0, 1, 0, { shape: two })], {
+      chutes: [{ x: 1, y: 0, dir: 'right' }],
+      gates: [{ side: 'left', start: 0, length: 1, color: 0 }],
+    });
+    assert.deepEqual(maxSlide(l, find(l, 0), 'left'), { distance: 2, exits: true });
+  });
+
+  it('a railed block only slides along its rail', () => {
+    const l = board([block(0, 0, 2, 2, { rail: 'h' })], {
+      width: 5,
+      height: 5,
+      gates: [{ side: 'right', start: 2, length: 1, color: 0 }],
+    });
+    assert.equal(maxSlide(l, find(l, 0), 'up').distance, 0);
+    assert.equal(maxSlide(l, find(l, 0), 'down').distance, 0);
+    assert.deepEqual(maxSlide(l, find(l, 0), 'right'), { distance: 3, exits: true });
+    assert.equal(solve(l).solved, true);
+  });
+
+  it('a block railed across its only gate can never win', () => {
+    const l = board([block(0, 0, 2, 2, { rail: 'v' })], {
+      width: 5,
+      height: 5,
+      gates: [{ side: 'right', start: 2, length: 1, color: 0 }],
+    });
+    assert.equal(solve(l).solved, false);
+  });
+
+  it('cloneLevel copies chutes', () => {
+    const l = board([block(0, 0, 0, 0)], { chutes: [{ x: 2, y: 0, dir: 'left' }] });
+    const c = cloneLevel(l);
+    c.chutes![0].dir = 'right';
+    assert.equal(l.chutes![0].dir, 'left');
+  });
+});
