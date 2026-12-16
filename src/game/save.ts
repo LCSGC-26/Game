@@ -57,6 +57,8 @@ export interface SaveData {
   adsRemoved: boolean;
   levelsSinceLastAd: number;
   lastAdAtMs: number;
+  /** Rewarded coin ads watched today (see AD_POLICY.coinAdsPerDay). */
+  coinAds: { day: number | null; count: number };
   settings: Settings;
   daily: DailyState;
   gift: GiftState;
@@ -104,6 +106,7 @@ export function defaultSave(): SaveData {
     adsRemoved: false,
     levelsSinceLastAd: 0,
     lastAdAtMs: 0,
+    coinAds: { day: null, count: 0 },
     settings: { ...DEFAULT_SETTINGS },
     daily: defaultDaily(),
     gift: defaultGift(),
@@ -228,6 +231,7 @@ export function reconcile(raw: unknown): SaveData {
         ? Math.floor(raw.levelsSinceLastAd)
         : 0,
     lastAdAtMs: typeof raw.lastAdAtMs === 'number' && raw.lastAdAtMs >= 0 ? raw.lastAdAtMs : 0,
+    coinAds: reconcileCoinAds(raw.coinAds),
     settings,
     daily: reconcileDaily(raw.daily),
     gift: reconcileGift(raw.gift),
@@ -268,4 +272,13 @@ export function save(data: SaveData): void {
     // Storage can be unavailable or full. The session stays playable; only
     // persistence is lost, and never at the cost of a crash mid-level.
   }
+}
+
+/** Guards the coin-ad counter: anything malformed reads as none watched. */
+function reconcileCoinAds(raw: unknown): { day: number | null; count: number } {
+  if (!raw || typeof raw !== 'object') return { day: null, count: 0 };
+  const r = raw as Record<string, unknown>;
+  const day = typeof r.day === 'number' && Number.isFinite(r.day) ? Math.floor(r.day) : null;
+  const count = typeof r.count === 'number' && r.count >= 0 ? Math.floor(r.count) : 0;
+  return { day, count: day === null ? 0 : count };
 }

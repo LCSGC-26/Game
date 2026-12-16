@@ -16,10 +16,11 @@
  *   for an audience the app does not target.
  */
 
-import { AdMob, AdmobConsentStatus, MaxAdContentRating } from '@capacitor-community/admob';
+import { AdMob, AdmobConsentStatus, MaxAdContentRating, RewardAdPluginEvents } from '@capacitor-community/admob';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { Capacitor } from '@capacitor/core';
 
-import type { AdProvider } from './ads.ts';
+import type { AdProvider, RewardOutcome } from './ads.ts';
 import { adUnits, useTestAds } from './ad-units.ts';
 
 let ready = false;
@@ -78,19 +79,41 @@ export const admobProvider: AdProvider = {
     }
   },
 
-  async showRewarded(): Promise<boolean> {
-    if (!ready || !mayRequestAds) {
-      // Nothing could be shown, so the reward is granted rather than withheld:
-      // the player opted in and should not be punished for our plumbing.
-      return true;
-    }
+  async showRewarded(): Promise<RewardOutcome> {
+    if (!ready || !mayRequestAds) return 'unavailable';
     try {
       await AdMob.prepareRewardVideoAd({ adId: adUnits().rewarded, isTesting: useTestAds() });
-      const reward = await AdMob.showRewardVideoAd();
-      return Boolean(reward);
     } catch (error) {
-      console.warn('rewarded ad failed', error);
-      return true;
+      console.warn('rewarded ad failed to load', error);
+      return 'unavailable';
+    }
+
+    // showRewardVideoAd only resolves when the reward is earned: closing the
+    // ad early leaves it pending for ever (that froze the streak button). So
+    // the outcome is read from the Rewarded and Dismissed events instead.
+    let earned = false;
+    const handles: PluginListenerHandle[] = [];
+    try {
+      return await new Promise<RewardOutcome>((resolve) => {
+        const finish = (outcome: RewardOutcome) => resolve(outcome);
+        void (async () => {
+          handles.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; }));
+          handles.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+            // The reward callback can land just after the dismissal; give it a beat.
+            window.setTimeout(() => finish(earned ? 'watched' : 'skipped'), 300);
+          }));
+          handles.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => finish('unavailable')));
+          AdMob.showRewardVideoAd().then(
+            () => { earned = true; },
+            (error) => {
+              console.warn('rewarded ad failed to show', error);
+              finish('unavailable');
+            },
+          );
+        })();
+      });
+    } finally {
+      for (const handle of handles) void handle.remove();
     }
   },
 };

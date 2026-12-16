@@ -285,6 +285,7 @@
           <div class="stars" id="win-stars"></div>
           <p id="win-detail"></p>
           <p class="reward" id="win-reward"></p>
+          <button class="btn" id="win-double" hidden>Double your coins: watch an ad</button>
           <button class="btn btn-primary" id="btn-next">Next level</button>
           <button class="btn" id="btn-replay">Play again</button>
           <button class="btn" id="btn-win-levels">Levels</button>
@@ -301,9 +302,20 @@
           <p id="gift-body"></p>
           <p class="reward" id="gift-reward"></p>
           <button class="btn btn-primary" id="gift-open">Open the kiln</button>
+          <button class="btn" id="gift-double" hidden>Double your coins: watch an ad</button>
           <button class="btn" id="gift-keep" hidden>Watch an ad to keep day 1</button>
           <button class="btn" id="gift-restart" hidden>Start again from day 1</button>
           <button class="btn btn-quiet" id="gift-close" hidden>Close</button>
+        </div>
+      </div>
+
+      <!-- Coins for an opt-in ad, opened from any coin counter -->
+      <div class="overlay" id="overlay-coins" hidden>
+        <div class="card">
+          <h2>More coins</h2>
+          <p id="coins-body"></p>
+          <button class="btn btn-primary" id="coins-watch">Watch an ad for +25 coins</button>
+          <button class="btn btn-quiet" id="coins-close">Not now</button>
         </div>
       </div>
 

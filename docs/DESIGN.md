@@ -14,7 +14,7 @@ the problem is easy to spot in review.
 | Difficulty climbs until the game stops being playable | The difficulty curve **plateaus at level 91**. Later levels stay hard; they do not keep getting harder. | `profileForLevel` in `src/engine/generator.ts` |
 | Timers are too short; the timer keeps running after the board is cleared; ads promised "no timer" | **There is no timer anywhere.** A test asserts the level data contains no timer, life, or countdown field. | `src/game/session.ts`, `test/engine.test.ts` |
 | Boosters are cash-only; the watch-an-ad-for-a-hint option was removed | **Undo, hints and restart are free and unlimited**, and never cost coins. Coins buy themes and nothing else. | `src/game/session.ts`, `src/main.ts` |
-| Ads after every single round; ads that flip to the store and back until you force-quit | One gate every ad call must pass: never during play, never after a win, nothing before level 10, then at most one per four levels and never twice inside three minutes. | `src/game/ads.ts` |
+| Ads after every single round; ads that flip to the store and back until you force-quit | One gate every ad call must pass: never during play and never over the win card (a due ad plays as the player taps on), nothing in the first four levels, then one per three levels plus one at each chapter's first finish, never two in a row. Revised 16 Dec 2026: the earlier, stricter gate only ran on returning to the menu, so AdMob saw no requests at all. | `src/game/ads.ts` |
 | Cleared every block but the game said you lost; won with blocks still on the board | Winning is **read off the board itself** - `isSolved` is true exactly when every playable block has left. There is no second opinion that can disagree with the screen. | `src/engine/board.ts` |
 | Would not advance after completing a level; 300 coins to "process the win" | Finishing shows a plain **Next level** button. No currency is involved in progressing, ever. | `src/main.ts` |
 | Blocks are jerky, get stuck, or do not move when dragged; "phantom pieces" | The block follows the finger continuously, and every intermediate position is a legal board state - a block can never end up between cells. A gesture that changes nothing is discarded rather than counted as a move. | `src/game/input.ts` |
@@ -140,7 +140,9 @@ which is more legible at small sizes.
 No timers. No lives or energy. No fail state. No streaks or daily login
 rewards. No "your progress will be lost" interstitial. No account, no
 telemetry, no network calls at runtime. No ad that plays without the player
-choosing it, apart from the interstitial described above.
+choosing it, apart from the interstitial described above. Rewarded ads (coins
+from a coin counter, doubling the daily gift or Daily Kiln coins, keeping a
+gift streak) are always opt-in and pay coins only when the ad finishes.
 
 The monetisation this leaves is narrow on purpose: cosmetic themes, optional
 rewarded ads for coins, and a one-off Remove Ads purchase. That is a smaller

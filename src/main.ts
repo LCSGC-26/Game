@@ -31,7 +31,17 @@ import {
 import { BLOCK_COLOURS, THEMES, themeById } from './game/theme.ts';
 import { isChristmasSeason, listedInShop, type Season } from './game/season.ts';
 import { Particles } from './game/particles.ts';
-import { AD_PROMISES, mayShowInterstitial, noopAdProvider, type AdProvider } from './game/ads.ts';
+import {
+  AD_POLICY,
+  AD_PROMISES,
+  adDueAfterWin,
+  coinAdsLeft,
+  devAdProvider,
+  noopAdProvider,
+  recordCoinAd,
+  rewardPays,
+  type AdProvider,
+} from './game/ads.ts';
 import { admobProvider, adsAvailable, initialiseAds } from './game/ads-native.ts';
 import { isMusicEnabled, setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './game/audio.ts';
 import * as store from './game/save.ts';
@@ -116,8 +126,12 @@ let clock = 0;
 let lastFrameMs = 0;
 let framePending = false;
 let screenStack: ScreenId[] = ['home'];
-/** AdMob on a device, a no-op stub on the web build and in tests. */
-const ads: AdProvider = adsAvailable() ? admobProvider : noopAdProvider;
+/** AdMob on a device, a pretend provider in `npm run dev`, nothing on the web build. */
+const ads: AdProvider = adsAvailable() ? admobProvider : import.meta.env.DEV ? devAdProvider : noopAdProvider;
+/** Set by a win when an interstitial is due; it plays as the player leaves the win card. */
+let adDue = false;
+/** True between playDueAd and the leaveLevel it precedes, so a review ask never rides on an ad. */
+let adJustPlayed = false;
 
 const canvas = $<HTMLCanvasElement>('board');
 const ctx = canvas.getContext('2d');
@@ -832,6 +846,7 @@ function showGiftReady(index: number): void {
       ? 'Day 7: someone new is waiting by the kiln.'
       : `Day ${index} of 7. Come back tomorrow for day ${index + 1}.`;
   $('gift-reward').textContent = '';
+  $('gift-double').hidden = true;
   $('gift-keep').hidden = true;
   $('gift-restart').hidden = true;
   $('gift-close').hidden = true;
@@ -855,6 +870,7 @@ function showGiftReady(index: number): void {
       saveData.coins += GIFT_COINS[index - 1];
       message = `+${GIFT_COINS[index - 1]} coins`;
     }
+    const giftCoins = message.startsWith('+') ? Number(message.slice(1).split(' ')[0]) : 0;
     persist();
     sfx.win();
     renderGiftRow(index, true);
@@ -862,6 +878,10 @@ function showGiftReady(index: number): void {
     $('gift-reward').textContent = message;
     open.hidden = true;
     $('gift-close').hidden = false;
+    offerDouble($<HTMLButtonElement>('gift-double'), giftCoins, (total) => {
+      $('gift-reward').textContent = `+${total} coins (doubled)`;
+      renderHome();
+    });
     renderHome();
   };
 }
@@ -884,6 +904,7 @@ function showGift(): void {
   renderGiftRow(keep, false);
   $('gift-body').textContent = `You missed a day. Watch an ad to keep your place on day ${keep}, or start again from day 1.`;
   $('gift-reward').textContent = '';
+  $('gift-double').hidden = true;
   $('gift-open').hidden = true;
   $('gift-close').hidden = true;
   const keepBtn = $<HTMLButtonElement>('gift-keep');
@@ -891,7 +912,7 @@ function showGift(): void {
   keepBtn.textContent = `Watch an ad to keep day ${keep}`;
   keepBtn.onclick = async () => {
     keepBtn.disabled = true;
-    const watched = saveData.adsRemoved ? true : await ads.showRewarded();
+    const watched = saveData.adsRemoved || rewardPays(await ads.showRewarded(), 'streak');
     keepBtn.disabled = false;
     if (watched) showGiftReady(keep);
     else toast('The ad did not finish, so your place was not kept.');
@@ -941,6 +962,7 @@ function completeDaily(day: number, stars: number, moves: number): void {
   const reward = result.firstToday ? DAILY_REWARD : 0;
   saveData.coins += reward;
   saveData.levelsSinceLastAd++;
+  adDue = adDueAfterWin(saveData, { levelId: saveData.highestUnlocked, chapterFinished: false });
   persist();
   celebrate();
 
@@ -955,6 +977,9 @@ function completeDaily(day: number, stars: number, moves: number): void {
   const badge = latest ? ` New badge: ${badgeLabel(latest)}!` : '';
   $('win-reward').textContent = result.firstToday ? `+${reward} coins.${badge}` : 'Already fired today. No new coins.';
   $<HTMLButtonElement>('btn-next').hidden = true;
+  offerDouble($<HTMLButtonElement>('win-double'), reward, (total) => {
+    $('win-reward').textContent = `+${total} coins (doubled).${badge}`;
+  });
 
   const wonSession = session;
   const reveal = saveData.settings.reduceMotion ? 0 : 1100;
@@ -1325,6 +1350,10 @@ function checkComplete(): void {
   const reward = levelReward(stars, currentHeat, alreadyCleared);
   saveData.coins += reward;
   saveData.levelsSinceLastAd++;
+  adDue = adDueAfterWin(saveData, {
+    levelId: currentLevelId,
+    chapterFinished: potBefore === 'empty' && potState(chapter) !== 'empty',
+  });
   persist();
 
   celebrate();
@@ -1350,9 +1379,10 @@ function checkComplete(): void {
 
   const next = $<HTMLButtonElement>('btn-next');
   next.hidden = currentLevelId >= LEVEL_COUNT;
+  $('win-double').hidden = true;
 
   // A short beat so the confetti and the cleared board are visible before the
-  // card covers them. Deliberately no ad here - see AD_POLICY.neverAfterWin.
+  // card covers them. Deliberately no ad here - see AD_POLICY.winCardUntouched.
   const wonLevel = currentLevelId;
   // 620 ms read as rushed to a tester ("let me look at my clean board for a
   // split second"), so the board now stays clear for just over a second.
@@ -1371,6 +1401,8 @@ function parLine(moves: number, par: number): string {
 }
 
 function startLevel(id: number): void {
+  adDue = false;
+  adJustPlayed = false;
   const heat = saveData.settings.heat;
   const level = getLevel(id, heat);
   if (!level) {
@@ -1609,27 +1641,87 @@ if (import.meta.env.DEV) {
   dev.glazewayDraw = () => requestDraw();
 }
 
+/** Plays the interstitial a win left due, as the player taps away from the win card. */
+function playDueAd(): void {
+  if (!adDue) return;
+  adDue = false;
+  saveData.levelsSinceLastAd = 0;
+  saveData.lastAdAtMs = Date.now();
+  persist();
+  adJustPlayed = true;
+  void ads.showInterstitial();
+}
+
+/**
+ * Shows an opt-in "double it" button for coins just earned. A finished ad
+ * pays the same again; anything else changes nothing.
+ */
+function offerDouble(button: HTMLButtonElement, coins: number, onDoubled: (total: number) => void): void {
+  button.hidden = coins <= 0;
+  if (coins <= 0) return;
+  button.disabled = false;
+  button.textContent = `Double your ${coins} coins: watch an ad`;
+  button.onclick = async () => {
+    button.disabled = true;
+    const outcome = saveData.adsRemoved ? 'watched' : await ads.showRewarded();
+    if (rewardPays(outcome, 'coins')) {
+      saveData.coins += coins;
+      persist();
+      sfx.win();
+      button.hidden = true;
+      updateCoinReadouts();
+      onDoubled(coins * 2);
+    } else {
+      button.disabled = false;
+      toast(outcome === 'skipped' ? 'The ad did not finish, so nothing was doubled.' : 'No ad is available right now. Try again later.');
+    }
+  };
+}
+
+/** The card behind every coin counter: watch an ad for coins, a few times a day. */
+function showCoinOffer(): void {
+  const left = coinAdsLeft(saveData.coinAds, today());
+  const watch = $<HTMLButtonElement>('coins-watch');
+  $('coins-body').textContent = left > 0
+    ? `You have ${saveData.coins} coins. Watch a short ad for ${AD_POLICY.coinAdReward} more. ${left} left today.`
+    : `You have ${saveData.coins} coins. That's all the coin ads for today. Come back tomorrow for more.`;
+  watch.hidden = left <= 0;
+  watch.disabled = false;
+  watch.textContent = `Watch an ad for +${AD_POLICY.coinAdReward} coins`;
+  watch.onclick = async () => {
+    watch.disabled = true;
+    const outcome = saveData.adsRemoved ? 'watched' : await ads.showRewarded();
+    if (rewardPays(outcome, 'coins')) {
+      saveData.coinAds = recordCoinAd(saveData.coinAds, today());
+      saveData.coins += AD_POLICY.coinAdReward;
+      persist();
+      sfx.win();
+      updateCoinReadouts();
+      toast(`+${AD_POLICY.coinAdReward} coins`);
+      showCoinOffer();
+    } else {
+      watch.disabled = false;
+      toast(outcome === 'skipped' ? 'The ad did not finish, so no coins this time.' : 'No ad is available right now. Try again later.');
+    }
+  };
+  $('overlay-coins').hidden = false;
+}
+
+/** Refreshes every coin counter on screen after coins change outside a screen render. */
+function updateCoinReadouts(): void {
+  $('game-coins').textContent = String(saveData.coins);
+  for (const id of ['levels-coins', 'themes-coins', 'daily-coins', 'goals-coins']) {
+    $(id).textContent = `${saveData.coins} coins`;
+  }
+  renderHome();
+}
+
 /** Leaves the board for the home screen, or for a screen reached from it. */
 function leaveLevel(to: ScreenId = 'home'): void {
   const now = Date.now();
-  const shouldAd = mayShowInterstitial(
-    {
-      adsRemoved: saveData.adsRemoved,
-      levelsSinceLastAd: saveData.levelsSinceLastAd,
-      lastAdAtMs: saveData.lastAdAtMs,
-    },
-    'returning-to-menu',
-    dailyDay !== null ? saveData.highestUnlocked : currentLevelId,
-    now,
-  );
-
-  if (shouldAd) {
-    saveData.levelsSinceLastAd = 0;
-    saveData.lastAdAtMs = now;
-    persist();
-    void ads.showInterstitial();
-  }
-
+  const shouldAd = adJustPlayed;
+  adJustPlayed = false;
+  adDue = false;
   session = null;
   dailyDay = null;
   winFxStartMs = -1;
@@ -1778,17 +1870,37 @@ function bindNavigation(): void {
   });
 
   $('btn-next').addEventListener('click', () => {
+    playDueAd();
     $('overlay-win').hidden = true;
     startLevel(Math.min(currentLevelId + 1, LEVEL_COUNT));
   });
   $('btn-replay').addEventListener('click', () => {
+    playDueAd();
     $('overlay-win').hidden = true;
     if (dailyDay !== null) startDaily();
     else startLevel(currentLevelId);
   });
-  $('btn-win-menu').addEventListener('click', () => leaveLevel());
+  $('btn-win-menu').addEventListener('click', () => {
+    playDueAd();
+    leaveLevel();
+  });
   // Straight back to the map (or the Daily Kiln calendar) without the menu.
-  $('btn-win-levels').addEventListener('click', () => leaveLevel(dailyDay !== null ? 'daily' : 'levels'));
+  $('btn-win-levels').addEventListener('click', () => {
+    playDueAd();
+    leaveLevel(dailyDay !== null ? 'daily' : 'levels');
+  });
+  for (const el of document.querySelectorAll<HTMLElement>('.pod-coins, .coins')) {
+    el.classList.add('coins-tap');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.addEventListener('click', showCoinOffer);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') showCoinOffer();
+    });
+  }
+  $('coins-close').addEventListener('click', () => {
+    $('overlay-coins').hidden = true;
+  });
 }
 
 /**
