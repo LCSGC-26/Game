@@ -1,6 +1,6 @@
 # Privacy Policy for Glazeway
 
-**Last updated: 30 November 2026**
+**Last updated: 16 December 2026**
 
 This policy explains what Glazeway does with your information. It is short
 because the game does very little.
