@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { applyMove, isSolved, maxSlide } from '../src/engine/board.ts';
 import { solve } from '../src/engine/solver.ts';
 import { Session } from '../src/game/session.ts';
-import { cloneLevel, type Block, type Level } from '../src/engine/types.ts';
+import { generateLevel, obstaclesFor } from '../src/engine/generator.ts';
+import { blockCells, cloneLevel, type Block, type Level } from '../src/engine/types.ts';
 
 const one = [{ x: 0, y: 0 }];
 const domino = [
@@ -155,5 +156,48 @@ describe('nested pots', () => {
     s.undo();
     assert.equal(s.level.blocks.length, 1);
     assert.equal(find(s.level, 0).exited, false);
+  });
+});
+
+describe('obstacles from level 281', () => {
+  it('chapter 15 opens with one pool alone, chapter 16 with one nested pot alone', () => {
+    for (const id of [281, 282, 283]) assert.deepEqual(Object.entries(obstaclesFor(id, 'warm')).filter(([, n]) => n > 0), [['pools', 1]]);
+    for (const id of [301, 302, 303]) assert.deepEqual(Object.entries(obstaclesFor(id, 'warm')).filter(([, n]) => n > 0), [['nested', 1]]);
+    assert.equal(obstaclesFor(291, 'warm').pools, 2);
+    assert.equal(obstaclesFor(311, 'warm').nested, 2);
+  });
+
+  it('the previous chapter comes back on odd levels after the first three', () => {
+    assert.equal(obstaclesFor(285, 'warm').heavy, 1);
+    assert.equal(obstaclesFor(305, 'warm').pools, 1);
+  });
+
+  it('chapters 13 and 14 are unchanged by the new returning obstacles', () => {
+    for (let id = 241; id <= 280; id++) {
+      const o = obstaclesFor(id, 'warm');
+      assert.equal(o.pools + o.nested, 0, `level ${id}`);
+    }
+  });
+
+  it('level 281 has a pool no block starts on, and a winning solution', () => {
+    const l = generateLevel(281, { maxStatesPerSolve: 60_000 });
+    assert.equal(l.pools?.length, 1);
+    const covered = new Set(l.blocks.flatMap((b) => blockCells(b).map((c) => `${c.x},${c.y}`)));
+    assert.ok(!covered.has(`${l.pools![0].x},${l.pools![0].y}`));
+    assert.ok(l.gates.some((g) => g.color === l.pools![0].color));
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
+  });
+
+  it('level 301 has one nested pot and a winning solution', () => {
+    const l = generateLevel(301, { maxStatesPerSolve: 60_000 });
+    const pots = l.blocks.filter((b) => b.inner !== undefined);
+    assert.equal(pots.length, 1);
+    assert.notEqual(pots[0].inner, pots[0].color);
+    assert.ok(pots[0].shape.length >= 2);
+    const replay = cloneLevel(l);
+    for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
+    assert.ok(isSolved(replay));
   });
 });

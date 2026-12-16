@@ -114,9 +114,13 @@ export interface Obstacles {
   cracks: number;
   /** Heavy stone blocks (chapter 14 on). */
   heavy: number;
+  /** Glaze pools (chapter 15 on). */
+  pools: number;
+  /** Nested pots (chapter 16 on). */
+  nested: number;
 }
 
-const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0, cracks: 0, heavy: 0 };
+const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0, cracks: 0, heavy: 0, pools: 0, nested: 0 };
 
 /** Older obstacles that come back as a second obstacle in chapters 11 and 12. */
 const OLDER: Array<'raw' | 'wet' | 'doors'> = ['raw', 'wet', 'doors'];
@@ -131,7 +135,21 @@ const RETURNING: Array<Partial<Obstacles>> = [{ raw: 1 }, { wet: 1 }, { doors: 1
 const CHAPTER_OBSTACLE: Record<number, [keyof Obstacles, number, number]> = {
   13: ['cracks', 2, 3],
   14: ['heavy', 1, 2],
+  15: ['pools', 1, 2],
+  16: ['nested', 1, 2],
 };
+
+/**
+ * From chapter 15 the returning pool also takes chapters 13 and on, except
+ * the one already coming back as the previous chapter. Chapters 13 and 14
+ * keep the original list, so their levels are unchanged.
+ */
+function returningFor(chapter: number): Array<Partial<Obstacles>> {
+  if (chapter <= 14) return RETURNING;
+  const later: Array<Partial<Obstacles>> = [{ cracks: 2 }, { heavy: 1 }, { pools: 1 }];
+  const prev = CHAPTER_OBSTACLE[chapter - 1][0];
+  return [...RETURNING, ...later.filter((o, i) => i < chapter - 14 && !(prev in o))];
+}
 
 /**
  * First level of each obstacle, per heat. The first level an obstacle
@@ -180,7 +198,10 @@ function laterObstacles(id: number): Obstacles {
       const [prev, count] = chapter === 13 ? (['rails', 1] as const) : [CHAPTER_OBSTACLE[chapter - 1][0], CHAPTER_OBSTACLE[chapter - 1][1]];
       o[prev] = count;
     }
-    if (pos >= 3 && id % 2 === 0) Object.assign(o, RETURNING[seedForLevel(id) % RETURNING.length]);
+    if (pos >= 3 && id % 2 === 0) {
+      const returning = returningFor(chapter);
+      Object.assign(o, returning[seedForLevel(id) % returning.length]);
+    }
   }
   return o;
 }
@@ -229,6 +250,7 @@ function warmProfile(id: number): DifficultyProfile {
   if (id <= 50) return band(6, 6, 6, 3, 1, [4, 11], [3, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 90) return band(6, 7, 6, 3, 2, [5, 13], [3, 2], SHAPES, [3, 5]);
   // Past 200 the rise is gentle: one more setup move allowed every two chapters.
+  if (id > 280) return band(6, 7, 6, 3, 2, [5, 16], [3, 2], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [5, 15], [3, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 14], [3, 2], SHAPES, [3, 5]);
   // The curve stops at 91: later levels stay at this level of planning
@@ -240,6 +262,7 @@ function warmProfile(id: number): DifficultyProfile {
 function hotProfile(id: number): DifficultyProfile {
   // Same tray as the Warm plateau, climbed further: between Warm and White-hot.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 13], [4, 2], SHAPES, [3, 5]);
+  if (id > 280) return band(6, 7, 6, 3, 2, [5, 17], [4, 2], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [5, 16], [4, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 15], [4, 2], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [5, 14], [4, 2], SHAPES, [3, 5]);
@@ -248,6 +271,7 @@ function hotProfile(id: number): DifficultyProfile {
 function whiteProfile(id: number): DifficultyProfile {
   // Tight 6x7 trays: the build climbs these longest, for the deepest plans.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 14], [4, 3], SHAPES, [3, 5]);
+  if (id > 280) return band(6, 7, 6, 3, 2, [6, 18], [4, 3], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [6, 17], [4, 3], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [6, 16], [4, 3], SHAPES, [3, 5]);
   return band(6, 7, 6, 3, 2, [6, 15], [4, 3], SHAPES, [3, 5]);
@@ -627,7 +651,10 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     // A crack only matters where two blocks both need to pass, so solve the
     // board as it stands and rank each open cell by how many different
     // blocks the shortest solution sweeps across it.
-    const open = free.filter((c) => !taken.has(c.y * level.width + c.x));
+    // A nested pot's small pot lands just inside a gate, so with nested pots
+    // around a crack stays off the outer ring, where it could cave in under
+    // a doorway.
+    const open = free.filter((c) => !taken.has(c.y * level.width + c.x) && (obstacles.nested === 0 || interior(c)));
     const users = crossings(level);
     const rank = (c: Cell): number => users.get(c.y * level.width + c.x) ?? 0;
     const cells = open
@@ -642,6 +669,35 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     const stone = playable.filter((b) => !b.raw).slice(0, obstacles.heavy);
     if (stone.length < obstacles.heavy) return false;
     stone.forEach((b) => (b.heavy = true));
+  }
+  const gateColours = [...new Set(level.gates.map((g) => g.color))];
+  if (obstacles.pools > 0) {
+    // Like cracks, a pool only matters where blocks pass, so rank the open
+    // inside cells by how many blocks the shortest solution sweeps across.
+    const taken = new Set(
+      [...(level.chutes ?? []), ...(level.tracks ?? []), ...(level.cracks ?? []), ...(level.wet ?? []), ...(level.kilns ?? [])].map(
+        (c) => c.y * level.width + c.x,
+      ),
+    );
+    const users = crossings(level);
+    const rank = (c: Cell): number => users.get(c.y * level.width + c.x) ?? 0;
+    const cells = free
+      .filter((c) => interior(c) && !taken.has(c.y * level.width + c.x))
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => rank(b.c) - rank(a.c) || a.i - b.i)
+      .map((e) => e.c)
+      .slice(0, obstacles.pools);
+    if (cells.length < obstacles.pools || gateColours.length < 2) return false;
+    level.pools = cells.map((c) => ({ x: c.x, y: c.y, color: rng.pick(gateColours) }));
+  }
+  if (obstacles.nested > 0) {
+    const pots = playable.filter((b) => !b.raw && !b.heavy && b.shape.length >= 2).slice(0, obstacles.nested);
+    if (pots.length < obstacles.nested) return false;
+    for (const b of pots) {
+      const others = gateColours.filter((c) => c !== b.color);
+      if (others.length === 0) return false;
+      b.inner = rng.pick(others);
+    }
   }
   return true;
 }
@@ -700,6 +756,15 @@ function crossings(level: Level): Map<number, number> {
   return new Map([...seen].map(([i, ids]) => [i, ids.size]));
 }
 
+/** Every block keeps its colour, and none starts on a glaze pool. */
+function poolsIntact(before: Level, after: Level): boolean {
+  if (!after.pools) return true;
+  const pools = new Set(after.pools.map((p) => p.y * after.width + p.x));
+  return after.blocks.every(
+    (b, i) => b.color === before.blocks[i].color && blockCells(b).every((c) => !pools.has(c.y * after.width + c.x)),
+  );
+}
+
 /** Whether a block starts on top of a cracked tile, hiding it. */
 function cracksHidden(level: Level): boolean {
   if (!level.cracks) return false;
@@ -709,6 +774,16 @@ function cracksHidden(level: Level): boolean {
 
 function headlineBites(level: Level, minMoves: number, maxStates: number): boolean {
   let lifted: Level;
+  const pots = level.blocks.filter((b) => b.inner !== undefined).length;
+  if (pots > 0) {
+    // A small pot costs its own exit; it bites when it costs more than that.
+    const result = solve({ ...level, blocks: level.blocks.map((b) => ({ ...b, inner: undefined })) }, { maxStates });
+    return result.solved && minMoves > result.minMoves + pots;
+  }
+  if (level.pools) {
+    const result = solve({ ...level, pools: undefined }, { maxStates });
+    return !result.solved || result.minMoves !== minMoves;
+  }
   if (level.blocks.some((b) => b.heavy)) lifted = { ...level, blocks: level.blocks.map((b) => ({ ...b, heavy: undefined })) };
   else if (level.cracks) lifted = { ...level, cracks: undefined };
   else if (level.tracks) lifted = { ...level, tracks: undefined };
@@ -773,6 +848,8 @@ function climbStart(
     // Nor cave in a cracked tile before the player has touched the board,
     // or park a block on one, where the player could not see it.
     if (next.cracks?.some((c) => c.broken) || cracksHidden(next)) continue;
+    // Nor re-glaze a block, or park one on a pool.
+    if (!poolsIntact(level, next)) continue;
     const result = solve(next, { maxStates: hintBudget });
     if (!result.solved || result.minMoves > maxMoves) continue;
     // The nudges must keep rail tracks mattering.
