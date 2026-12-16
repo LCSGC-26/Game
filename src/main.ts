@@ -1512,6 +1512,20 @@ const OBSTACLE_TIPS: ObstacleTip[] = [
     text: 'Too heavy to slide far. It moves one square per move.',
     seenIn: (l) => l.blocks.some((b) => b.heavy === true),
   },
+  {
+    id: 'pool',
+    icon: 'pool',
+    title: 'Glaze pool',
+    text: "Slide a block through it and the block takes the pool's colour.",
+    seenIn: (l) => (l.pools?.length ?? 0) > 0,
+  },
+  {
+    id: 'nested',
+    icon: 'nested',
+    title: 'Nested pot',
+    text: 'Send it out and the little pot inside stays behind.',
+    seenIn: (l) => l.blocks.some((b) => b.inner !== undefined),
+  },
 ];
 
 /** One card, one tap, the first time a level shows an obstacle the player has not met. */

@@ -211,6 +211,32 @@ const CHAPTERS = [
     horizon: [(x, y, s) => P.windmill(x, y, s * 0.8), (x, y, s) => P.barn(x, y, s), (x, y, s) => tree(x, y, s, '#3fae5a'), (x, y, s) => P.watermill(x, y, s * 0.9), (x, y, s) => P.hayBale(x, y, s * 1.4), (x, y, s) => cottage(x, y, s, TILES[5])],
     front: [(x, y) => P.fence(x + 4, y, 1.3), (x, y) => P.fence(x - 4, y, 1.3), (x, y) => P.barn(x, y, 0.8), (x, y) => P.watermill(x, y, 0.8), (x, y) => P.hayBale(x, y, 1.2), (x, y) => P.sack(x, y, 1.3) + P.sack(x - 26, y + 4, 1.1, '#f2e8cf'), (x, y) => P.millstone(x, y, 1.1), (x, y) => P.wheat(x, y, 1.4), (x, y) => P.crates(x, y, 1)],
   },
+  {
+    n: 15, id: 'coral-reef', name: 'Coral Reef', sky: '#bfeaf8', sun: [70, 62, 24, '#ffd556', '#ffe9a3'], far: ['#5fcfe0', '#45c0d6'], phase: 2.3,
+    bands: ['#3fb7d6', '#36a9cc', '#3fb7d6', '#36a9cc', '#3fb7d6', '#f6e2b0', '#f1d9a7', '#f6e2b0', '#36a9cc', '#3fb7d6'], foam: 5, road: { under: '#8a5a3c', bed: '#c98d4e', pu: '#a56c44', paver: '#e3b279' },
+    scatter: (x, y, i, bg) => ([5, 6, 7].includes(bandOf(y)) && !bg ? (i % 3 === 0 ? P.shell(x, y, 1) : i % 3 === 1 ? P.starfish(x, y, 0.85) : pebble(x, y, '#e3c285')) : i % 4 === 0 ? P.fish(x, y, 0.8, TILES[i % 6]) : glint(x, y)), scatterCount: 110,
+    gate: { a: '#1f8fae', d: '#156a82', l: '#55b8d4' },
+    decor: [[1540, 0, 22, (x, y) => P.coral(x, y, 1.1)], [1480, 1, 22, (x, y) => P.brainCoral(x, y, 1)], [1410, 0, 14, (x, y) => P.kelp(x, y, 1.1)], [1340, 1, 22, (x, y) => P.coral(x, y, 1, '#c77ad8')], [1270, 0, 16, (x, y) => P.clam(x, y, 1.1)],
+      [1200, 1, 14, (x, y) => P.kelp(x, y, 1)], [1130, 0, 22, (x, y) => P.brainCoral(x, y, 1.05, '#ff9db8')], [1060, 1, 22, (x, y) => P.coral(x, y, 1.05, '#ffb347')], [990, 0, 14, (x, y) => P.kelp(x, y, 1.15)], [920, 1, 22, (x, y) => P.sailboat(x, y, 1, TILES[1])],
+      [850, 0, 12, (x, y) => P.buoy(x, y, 1.1)], [700, 1, 22, (x, y) => P.beachHut(x, y, 1, TILES[0])], [640, 0, 24, (x, y) => P.palm(x, y, 1)], [560, 1, 22, (x, y) => P.umbrella(x, y, 1, TILES[5])], [480, 0, 22, (x, y) => P.coral(x, y, 1)],
+      [410, 1, 16, (x, y) => P.clam(x, y, 1)], [340, 0, 14, (x, y) => P.kelp(x, y, 1)], [280, 1, 22, (x, y) => P.brainCoral(x, y, 0.95)]],
+    bgBands: ['#3fb7d6', '#36a9cc', '#f6e2b0', '#36a9cc', '#3fb7d6'], bgFoam: 2,
+    horizon: [(x, y, s) => P.sailboat(x, y, s * 1.1, TILES[1]), (x, y, s) => P.buoy(x, y, s * 1.4), (x, y, s) => P.palm(x, y, s), (x, y, s) => P.lighthouse(x, y, s * 0.85), (x, y, s) => P.sailboat(x, y, s, TILES[3]), (x, y, s) => P.buoy(x, y, s * 1.2)],
+    front: [(x, y) => P.coral(x + 4, y, 1.3), (x, y) => P.coral(x - 4, y, 1.3, '#c77ad8'), (x, y) => P.brainCoral(x, y, 1.3), (x, y) => P.kelp(x, y, 1.4), (x, y) => P.clam(x, y, 1.3), (x, y) => P.brainCoral(x, y, 1.2, '#ff9db8'), (x, y) => P.kelp(x - 20, y, 1.3), (x, y) => P.coral(x, y, 1.2, '#ffb347'), (x, y) => P.clam(x, y, 1.1)],
+  },
+  {
+    n: 16, id: 'red-centre', name: 'Red Centre', sky: '#cdeaf6', sun: [300, 62, 26, '#ffd556', '#ffe9a3'], far: ['#d9774a', '#c8603a'], phase: 1.7,
+    bands: ['#e08a52', '#d97c48', '#e08a52', '#cf6f3e', '#d97c48', '#e08a52', '#cf6f3e', '#d97c48', '#e08a52', '#cf6f3e'], road: { under: '#7a3f22', bed: '#c86f42', pu: '#a8552f', paver: '#f0b98c' },
+    scatter: (x, y, i) => (i % 4 === 0 ? P.spinifex(x, y, 0.8) : i % 4 === 1 ? pebble(x, y, '#b5502e') : i % 4 === 2 ? tuftC(x, y, '#b8a043') : pebble(x, y, '#f0b98c')), scatterCount: 120,
+    gate: { a: '#a8472a', d: '#7a3220', l: '#d9774a' },
+    decor: [[1550, 0, 40, (x, y) => P.redMesa(x, y, 1)], [1480, 1, 16, (x, y) => P.termiteMound(x, y, 1.1)], [1410, 0, 16, (x, y) => P.spinifex(x, y, 1.2)], [1340, 1, 20, (x, y) => P.desertOak(x, y, 1)], [1270, 0, 30, (x, y) => P.windpump(x, y, 0.9)],
+      [1200, 1, 16, (x, y) => P.termiteMound(x, y, 1)], [1120, 0, 20, (x, y) => P.desertOak(x, y, 1.05)], [1050, 1, 40, (x, y) => P.redMesa(x, y, 0.9)], [970, 0, 16, (x, y) => P.spinifex(x, y, 1.1)], [900, 1, 28, (x, y) => P.tent(x, y, 0.9, TILES[0])],
+      [830, 0, 16, (x, y) => P.termiteMound(x, y, 1.1)], [760, 1, 20, (x, y) => P.desertOak(x, y, 1)], [690, 0, 30, (x, y) => P.windpump(x, y, 0.85)], [610, 1, 16, (x, y) => P.spinifex(x, y, 1.2)], [540, 0, 40, (x, y) => P.redMesa(x, y, 0.95)],
+      [470, 1, 16, (x, y) => P.termiteMound(x, y, 1)], [400, 0, 20, (x, y) => P.desertOak(x, y, 0.95)], [330, 1, 16, (x, y) => P.spinifex(x, y, 1)]],
+    bgBands: ['#e08a52', '#d97c48', '#e08a52', '#cf6f3e', '#d97c48'],
+    horizon: [(x, y, s) => P.redMesa(x, y, s * 0.9), (x, y, s) => P.desertOak(x, y, s), (x, y, s) => P.windpump(x, y, s * 0.8), (x, y, s) => P.redMesa(x, y, s * 0.7), (x, y, s) => P.termiteMound(x, y, s * 1.3), (x, y, s) => P.desertOak(x, y, s * 0.9)],
+    front: [(x, y) => P.spinifex(x + 4, y, 1.4), (x, y) => P.spinifex(x - 4, y, 1.4), (x, y) => P.redMesa(x, y, 0.8), (x, y) => P.windpump(x, y, 0.8), (x, y) => P.termiteMound(x, y, 1.3), (x, y) => P.desertOak(x, y, 1.1), (x, y) => P.spinifex(x - 20, y, 1.2), (x, y) => P.termiteMound(x, y, 1.1), (x, y) => rock(x, y, 0.8)],
+  },
 ];
 
 /* ------------------------------------------------------------------ shared drawing */

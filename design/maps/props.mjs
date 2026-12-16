@@ -313,3 +313,74 @@ export function wheat(x, y, s) {
   });
   return o;
 }
+
+/* ------------------------------------------------ chapter 15: Coral Reef */
+export function coral(x, y, s, c = '#ff7f6e') {
+  // Branching coral: a fan of rounded stubby arms on a short base.
+  const g = S(x, y, s), d = shade(c, 0.28), l = tint(c, 0.35);
+  let o = shadow(x, y + 2, 18 * s);
+  for (const [dx, h, rot] of [[-10, 22, -24], [-4, 30, -8], [3, 34, 6], [10, 24, 22]]) {
+    o += g.rr(dx - 3.4, -h, 6.8, h, 3.4, d, rot, dx, 0) + g.rr(dx - 2.6, -h, 5.2, h - 1, 2.6, c, rot, dx, 0);
+  }
+  for (const [dx, dy] of [[-17, -20], [-6, -30], [6, -33], [15, -22]]) o += g.c(dx, dy, 2.2, l);
+  return o + g.r(-12, -6, 24, 6, 3, d);
+}
+export function brainCoral(x, y, s, c = '#f2b35a') {
+  const g = S(x, y, s), d = shade(c, 0.3);
+  let o = shadow(x, y + 2, 20 * s) + g.dome(0, 0, 20, 17, d) + g.dome(0, -1, 18, 15, c);
+  for (const [dy, w] of [[-12, 20], [-8, 28], [-4, 32]]) o += g.r(-w / 2, dy, w, 1.8, 0.9, d, 0.7);
+  return o + g.e(-7, -12, 4, 2, tint(c, 0.45));
+}
+export function kelp(x, y, s) {
+  // Two swaying strands of kelp with leaf blades.
+  const g = S(x, y, s); let o = '';
+  for (const [dx, h, lean] of [[-4, 46, -8], [5, 38, 7]]) {
+    o += g.rr(dx - 1.4, -h, 2.8, h, 1.4, '#2f7a4a', lean, dx, 0);
+    for (let k = 1; k <= 4; k++) o += g.e(dx + (k % 2 ? -6 : 6) + lean * (k / 6), -h * (k / 5), 6, 2.4, k % 2 ? '#3f9a5a' : '#4fae68', k % 2 ? -30 : 30);
+  }
+  return o;
+}
+export function fish(x, y, s, c = '#ffd556') {
+  // A small fish, drawn in the air: no ground shadow.
+  const g = S(x, y, s), d = shade(c, 0.3);
+  return g.p([[8, -10], [16, -16], [16, -4]], d) + g.e(0, -10, 10, 6, c) + g.e(-1, -8, 8, 2.6, d) + g.c(-5, -12, 1.6, '#232a35') + g.c(-5.4, -12.4, 0.5, '#ffffff');
+}
+export function clam(x, y, s) {
+  const g = S(x, y, s);
+  let o = shadow(x, y + 2, 14 * s) + g.dome(0, 0, 13, 11, '#c7a3d6') + g.dome(0, -1, 11, 9, '#e3c6ee');
+  for (const dx of [-6, -2, 2, 6]) o += g.rr(dx - 0.6, -9, 1.2, 9, 0.6, '#c7a3d6', dx * 4, dx, 0);
+  return o + g.c(0, -3, 2.4, '#fffaf0');
+}
+
+/* ------------------------------------------------ chapter 16: Red Centre */
+export function redMesa(x, y, s) {
+  // A flat-topped red rock outcrop with banded sides, built from flat shapes.
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 40 * s) + g.p([[-40, 0], [-30, -30], [-18, -36], [20, -36], [32, -28], [40, 0]], '#9c3f22') + g.p([[-36, -2], [-28, -30], [-17, -35], [18, -35], [28, -28], [6, -2]], '#c8552f')
+    + g.r(-28, -24, 52, 3, 1.5, '#a9472a', 0.8) + g.r(-32, -14, 60, 3, 1.5, '#a9472a', 0.8) + g.r(-16, -34, 30, 3, 1.5, '#e27a52');
+}
+export function termiteMound(x, y, s) {
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 12 * s) + g.p([[-10, 0], [-7, -24], [-3, -36], [2, -40], [6, -30], [10, 0]], '#9c5a32') + g.p([[-8, -1], [-6, -24], [-2, -35], [2, -38], [3, -1]], '#c47a45') + g.c(4, -20, 1.6, '#9c5a32');
+}
+export function spinifex(x, y, s) {
+  // A spiky, rounded tussock of desert grass.
+  const g = S(x, y, s); let o = shadow(x, y + 2, 14 * s) + g.dome(0, 0, 13, 8, '#a8a04a');
+  for (const a of [-60, -35, -12, 12, 35, 60]) o += g.rr(-0.9, -14, 1.8, 14, 0.9, a % 2 ? '#c2b85a' : '#d6cc6e', a, 0, 0);
+  return o;
+}
+export function desertOak(x, y, s) {
+  // A tall, narrow desert oak with a wispy grey-green crown.
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 16 * s) + g.r(-2.5, -46, 5, 46, 2, '#4a3426') + g.r(0, -46, 2, 46, 1, '#5e4532')
+    + g.e(0, -56, 11, 16, '#5f7f5a') + g.e(-2, -58, 8, 12, '#7f9f78') + g.e(5, -50, 5, 7, '#5f7f5a');
+}
+export function windpump(x, y, s) {
+  // An outback windpump: a lattice tower, a bladed wheel and a tail vane, beside a round water tank.
+  const g = S(x, y, s); let o = shadow(x, y + 2, 28 * s);
+  o += g.r(18, -18, 22, 18, 3, '#7f8a94') + g.r(18, -20, 22, 6, 3, STONE2);
+  o += g.rr(-9, -62, 2.4, 62, 1, '#6f7882', 8, -8, 0) + g.rr(6.6, -62, 2.4, 62, 1, '#6f7882', -8, 8, 0);
+  for (const dy of [-14, -30, -46]) o += g.r(-7 + dy * -0.06, dy, 14 + dy * 0.12, 2, 1, '#6f7882');
+  for (let k = 0; k < 12; k++) o += g.rr(-1.2, -82, 2.4, 14, 1, k % 2 ? STONE2 : '#e6ebef', k * 30, 0, -68);
+  return o + g.c(0, -68, 3.4, '#5d646d') + g.p([[2, -70], [22, -74], [22, -62]], '#c8552f');
+}

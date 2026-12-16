@@ -230,14 +230,14 @@ describe('obstacles from level 201', () => {
 
   it('chapter 11 opens with chutes alone, in every heat', () => {
     for (const h of HEATS_ALL) {
-      assert.deepEqual(obstaclesFor(201, h), { raw: 0, wet: 0, doors: 0, chutes: 2, rails: 0, cracks: 0, heavy: 0 });
+      assert.deepEqual(obstaclesFor(201, h), { raw: 0, wet: 0, doors: 0, chutes: 2, rails: 0, cracks: 0, heavy: 0, pools: 0, nested: 0 });
     }
     assert.equal(obstaclesFor(211, 'warm').chutes, 3);
   });
 
   it('chapter 12 opens with a rail track alone and keeps chutes coming back', () => {
     for (const h of HEATS_ALL) {
-      assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1, cracks: 0, heavy: 0 });
+      assert.deepEqual(obstaclesFor(221, h), { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 1, cracks: 0, heavy: 0, pools: 0, nested: 0 });
     }
     assert.equal(obstaclesFor(231, 'warm').rails, 2);
     assert.equal(obstaclesFor(225, 'warm').chutes, 2);

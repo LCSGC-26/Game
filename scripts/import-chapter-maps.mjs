@@ -23,6 +23,8 @@ const CHAPTERS = [
   [12, 'rice-terraces', 'Rice Terraces'],
   [13, 'fern-gully', 'Fern Gully'],
   [14, 'old-mill', 'Old Mill'],
+  [15, 'coral-reef', 'Coral Reef'],
+  [16, 'red-centre', 'Red Centre'],
 ];
 const LOCKED = { 8: ['#cdbfae', '#8f7a58'] };
 const DEFAULT_LOCKED = ['#d9c7a8', '#a8926e'];

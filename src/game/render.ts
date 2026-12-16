@@ -15,7 +15,7 @@
  */
 
 import { gateIsOpen } from '../engine/board.ts';
-import { blockCells, type Block, type Chute, type Crack, type Gate, type Level, type Track } from '../engine/types.ts';
+import { blockCells, type Block, type Chute, type Crack, type Gate, type Level, type Pool, type Track } from '../engine/types.ts';
 import type { GlazeId, RimId } from './cosmetics.ts';
 import type { Particles } from './particles.ts';
 import { drawRimLive, drawRimStatic, drawWinEffect, type WinFx } from './rim.ts';
@@ -901,6 +901,7 @@ function drawBlock(
   ctx.stroke();
 
   if (block.heavy) drawHeavyStraps(ctx, block, vp, dx, dy, base, face);
+  if (block.inner !== undefined) drawInnerPot(ctx, block, vp, dx, dy, base, options.glyphs);
 
   if (highlighted) {
     const pulse = options.reduceMotion ? 1 : 0.55 + Math.sin(options.time * 5.5) * 0.45;
@@ -927,10 +928,13 @@ function drawBlock(
   }
 
   if (options.glyphs) {
+    // On a nested pot the small pot sits on the first cell, so the big
+    // pot's own shape moves to its last cell.
+    const at = block.inner !== undefined ? cellCentre(block, block.shape.length - 1, vp, dx, dy) : { x: bounds.cx, y: bounds.cy };
     if (raw) {
-      drawGlyph(ctx, blockGlyph(block.color), bounds.cx, bounds.cy, cell * 0.34, shade(RAW_CLAY, 0.45), tileColour);
+      drawGlyph(ctx, blockGlyph(block.color), at.x, at.y, cell * 0.34, shade(RAW_CLAY, 0.45), tileColour);
     } else {
-      drawGlyph(ctx, blockGlyph(block.color), bounds.cx, bounds.cy, cell * 0.34, withAlpha(shade(base, 0.5), 0.75));
+      drawGlyph(ctx, blockGlyph(block.color), at.x, at.y, cell * 0.34, withAlpha(shade(base, 0.5), 0.75));
     }
   }
 }
@@ -1319,6 +1323,91 @@ function drawHeavyStraps(
   ctx.restore();
 }
 
+function cellCentre(block: Block, i: number, vp: Viewport, dx: number, dy: number): { x: number; y: number } {
+  const c = block.shape[i];
+  return {
+    x: vp.originX + (block.pos.x + c.x + 0.5) * vp.cell + dx,
+    y: vp.originY + (block.pos.y + c.y + 0.5) * vp.cell + dy,
+  };
+}
+
+/**
+ * A nested pot: a well cut into the top face of its first cell, holding a
+ * small tile in the inner colour. Depth comes from the cut: a shadowed upper
+ * wall and a lit lower lip, not a gradient.
+ */
+function drawInnerPot(
+  ctx: CanvasRenderingContext2D,
+  block: Block,
+  vp: Viewport,
+  dx: number,
+  dy: number,
+  base: string,
+  glyphs: boolean,
+): void {
+  const { cell } = vp;
+  const { x, y } = cellCentre(block, 0, vp, dx, dy);
+  const well = cell * 0.56;
+  const r = cell * 0.12;
+  // The cut: a dark recess, its upper wall in shadow, a lit lower lip.
+  ctx.fillStyle = withAlpha(shade(base, 0.42), 0.95);
+  box(ctx, x - well / 2, y - well / 2, well, well, r);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  box(ctx, x - well / 2, y + well / 2 - cell * 0.05, well, cell * 0.05, r * 0.5);
+  ctx.fill();
+  // The small pot: its own extruded side, then its face.
+  const pot = well * 0.74;
+  const colour = blockColour(block.inner!);
+  const lift = Math.max(1.5, cell * 0.045);
+  ctx.fillStyle = shade(colour, 0.32);
+  box(ctx, x - pot / 2, y - pot / 2 + lift, pot, pot, r * 0.8);
+  ctx.fill();
+  ctx.fillStyle = colour;
+  box(ctx, x - pot / 2, y - pot / 2, pot, pot, r * 0.8);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(shade(colour, 0.55), 0.9);
+  ctx.lineWidth = Math.max(1, cell * 0.02);
+  ctx.stroke();
+  // A lit rim along its top edge.
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  box(ctx, x - pot / 2 + pot * 0.14, y - pot / 2 + pot * 0.1, pot * 0.72, Math.max(1.2, pot * 0.1), pot * 0.05);
+  ctx.fill();
+  if (glyphs) drawGlyph(ctx, blockGlyph(block.inner!), x, y, pot * 0.5, withAlpha(shade(colour, 0.5), 0.8));
+}
+
+/**
+ * A glaze pool: a round basin set into the tray floor and filled with glaze
+ * of one tile colour. Depth comes from a raised stone lip and a dark basin
+ * wall showing above the glaze, with one sheen line on the surface.
+ */
+function drawPoolCell(ctx: CanvasRenderingContext2D, p: Pool, x0: number, y0: number, cell: number, glyphs: boolean): void {
+  // Round, so it never reads as a tile: tiles are all square-cornered slabs.
+  const cx = x0 + cell / 2;
+  const cy = y0 + cell / 2;
+  const colour = blockColour(p.color);
+  const ring = (r: number, dy: number, fill: string): void => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // A raised stone lip, its shadow on the floor, then the dark basin wall.
+  ring(cell * 0.43, cell * 0.03, 'rgba(0,0,0,0.3)');
+  ring(cell * 0.43, 0, 'rgba(255,255,255,0.16)');
+  ring(cell * 0.36, 0, 'rgba(0,0,0,0.55)');
+  // The glaze sits below the lip, so the upper wall shows as a dark crescent.
+  ring(cell * 0.32, cell * 0.035, shade(colour, 0.1));
+  // One curved sheen across the glaze surface.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = Math.max(1.5, cell * 0.045);
+  ctx.beginPath();
+  ctx.arc(cx, cy + cell * 0.035, cell * 0.22, Math.PI * 1.1, Math.PI * 1.45);
+  ctx.stroke();
+  if (glyphs) drawGlyph(ctx, blockGlyph(p.color), cx, cy + cell * 0.05, cell * 0.26, withAlpha(shade(colour, 0.5), 0.8));
+}
+
 /** Wet clay: a darker, glossy patch of slip on the floor. */
 function drawWetCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number, variant: number): void {
   const mirror = variant % 2 === 1;
@@ -1356,8 +1445,11 @@ function drawWetCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell
   ctx.fill();
 }
 
-function drawFloorObstacles(ctx: CanvasRenderingContext2D, level: Level, vp: Viewport): void {
+function drawFloorObstacles(ctx: CanvasRenderingContext2D, level: Level, vp: Viewport, glyphs: boolean): void {
   const { cell, originX, originY } = vp;
+  for (const p of level.pools ?? []) {
+    drawPoolCell(ctx, p, originX + p.x * cell, originY + p.y * cell, cell, glyphs);
+  }
   for (const c of level.wet ?? []) {
     drawWetCell(ctx, originX + c.x * cell, originY + c.y * cell, cell, c.x * 3 + c.y);
   }
@@ -1520,7 +1612,7 @@ function drawDoors(
   return busy;
 }
 
-export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 'crack' | 'heavy';
+export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 'crack' | 'heavy' | 'pool' | 'nested';
 
 /**
  * Paints a small picture of an obstacle into a canvas, with the same draw
@@ -1529,7 +1621,7 @@ export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 
 export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, theme: Theme, glyphs: boolean): void {
   const dpr = canvasScale();
   const cell = 52;
-  const cols = kind === 'raw' || kind === 'rail' || kind === 'crack' ? 2 : 1;
+  const cols = kind === 'raw' || kind === 'rail' || kind === 'crack' || kind === 'pool' || kind === 'nested' ? 2 : 1;
   canvas.width = Math.round(cell * cols * dpr);
   canvas.height = Math.round(cell * dpr);
   canvas.style.width = `${cell * cols}px`;
@@ -1560,6 +1652,11 @@ export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, 
   } else if (kind === 'crack') {
     drawCrackCell(ctx, { x: 0, y: 0 }, 0, 0, cell);
     drawCrackCell(ctx, { x: 1, y: 0, broken: true }, cell, 0, cell);
+  } else if (kind === 'pool') {
+    drawPoolCell(ctx, { x: 1, y: 0, color: 0 }, cell, 0, cell, glyphs);
+    drawBlock(ctx, piece({ color: 2 }), vp, options, 0, 0);
+  } else if (kind === 'nested') {
+    drawBlock(ctx, piece({ color: 4, inner: 1, shape: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }), vp, options, 0, 0);
   } else if (kind === 'heavy') {
     drawBlock(ctx, piece({ heavy: true, color: 3 }), vp, options, 0, 0);
   } else if (kind === 'chute') {
@@ -1630,7 +1727,7 @@ function staticLayerFor(
   drawTray(layer, level, vp, options.theme);
   drawRimStatic(layer, level, vp, options.theme, options.rim ?? '');
   drawFloor(layer, level, vp, options.theme);
-  drawFloorObstacles(layer, level, vp);
+  drawFloorObstacles(layer, level, vp, options.glyphs);
   drawGates(layer, level, vp, options);
 
   invalidateStaticLayer();
