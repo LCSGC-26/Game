@@ -93,6 +93,41 @@ a track cell may leave it any way.
 winning; the solver mirrors it, and a test checks that they agree on every
 move of every new level.
 
+## Rules for chapters 15 and 16
+
+Chosen by the owner on 17 December 2026, from two options each.
+
+**Glaze pools (chapter 15).** A pool is a floor cell filled with one of the
+level's gate colours. A block that slides over or onto a pool takes the
+pool's colour for good (until another pool changes it again), and from then
+on it can only leave through a gate of that colour. If one slide crosses two
+pools, the last one crossed wins. A raw block keeps its rawness; a heavy
+block can be re-glazed too.
+
+- Data: `Level.pools?: { x, y, color }[]`.
+- Inside the outer ring, never on another obstacle or under a block at the
+  start. Each pool's colour is a colour some gate on the board accepts.
+- The build only keeps a level where the pools matter (lifting them makes
+  the level unsolvable or changes the par).
+- Tip card: "Slide a block through it and the block takes the pool's
+  colour." Rejected option: a colour filter that only lets blocks of its
+  colour cross (too close to the existing walls and doors).
+
+**Nested pots (chapter 16).** A nested pot is a block of two or more cells
+with a small pot of a different colour inside it (shown as a 1x1 inset on its
+top face). When the big pot goes out through its gate, the small pot is left
+behind on the cell just inside that gate, in the first lane the big pot used.
+That cell is always free, because the big pot has just slid through it. The
+small pot is an ordinary 1x1 block and needs a gate of its own colour.
+
+- Data: `Block.inner?: number` (the small pot's colour). The small pot gets
+  the next free block id when it appears.
+- Only on blocks of two or more cells, never on raw or heavy blocks, and the
+  inner colour always has a gate on the board.
+- Undo puts the small pot back inside the big one.
+- Tip card: "Send it out and the little pot inside stays behind." Rejected
+  option: a pot stack that breaks after two knocks.
+
 ## Difficulty
 
 - Warm: levels 201 to 240 keep the 6x7 plateau tray. Setup-move range goes

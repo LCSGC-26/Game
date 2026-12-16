@@ -21,6 +21,7 @@ import {
   type Dir,
   DIR_VECTORS,
   entryAllowed,
+  innerIdFor,
   type Level,
   type Move,
   type Side,
@@ -28,13 +29,16 @@ import {
 import { sideForDir } from './board.ts';
 
 const EXITED = -128;
+/** A small pot still inside its nested pot: not on the board yet. */
+const PENDING = -127;
 const CRATE_MARK = 255;
 
 const SIDE_INDEX: Record<Side, number> = { top: 0, bottom: 1, left: 2, right: 3 };
 
-/** Slots per block in a search state: x, y, flags. */
+/** Slots per block in a search state: x, y, flags (raw bit, then colour << 1). */
 const SLOTS = 3;
 const RAW_FLAG = 1;
+const colourOf = (flags: number): number => flags >> 1;
 
 /** Static, position-independent facts about a level, precomputed once. */
 class SearchModel {
@@ -60,6 +64,13 @@ class SearchModel {
   readonly cracks: Int32Array;
   /** Offset of the first crack flag in a state. */
   readonly crackBase: number;
+  /** Glaze pool colour + 1 per cell, 0 where there is none. */
+  readonly pools: Uint8Array;
+  readonly hasPools: boolean;
+  /** Per block: the slot of the small pot it still holds, or -1. */
+  readonly child: Int16Array;
+  /** Whether any gate is a kiln door. */
+  readonly hasDoors: boolean;
   private readonly gateLanes: Uint8Array;
   /** Per gate lane: key colour + 1 for a kiln door, 0 for an ordinary gate. */
   private readonly gateKeys: Int8Array;
@@ -69,9 +80,14 @@ class SearchModel {
     this.width = level.width;
     this.height = level.height;
 
-    const playable = level.blocks.filter((b) => b.kind === 'block');
+    const playable = playableSlots(level);
     this.count = playable.length;
     this.blockIds = playable.map((b) => b.id);
+    this.child = Int16Array.from(playable.map((b) => playable.findIndex((c) => c.pendingFrom === b.id)));
+    this.hasDoors = level.gates.some((g) => g.key !== undefined);
+    this.pools = new Uint8Array(level.width * level.height);
+    for (const p of level.pools ?? []) this.pools[p.y * level.width + p.x] = p.color + 1;
+    this.hasPools = (level.pools?.length ?? 0) > 0;
     this.shapes = playable.map((b) => {
       const flat = new Int8Array(b.shape.length * 2);
       b.shape.forEach((c, i) => {
@@ -129,7 +145,7 @@ class SearchModel {
   /** Whether a block of `color` has left the board in this state. */
   private colourGone(state: Int8Array, color: number): boolean {
     for (let i = 0; i < this.count; i++) {
-      if (this.colors[i] === color && state[i * SLOTS] === EXITED) return true;
+      if (state[i * SLOTS] === EXITED && colourOf(state[i * SLOTS + 2]) === color) return true;
     }
     return false;
   }
@@ -148,15 +164,18 @@ class SearchModel {
     (level.cracks ?? []).forEach((c, i) => {
       state[this.crackBase + i] = c.broken ? 1 : 0;
     });
-    const playable = level.blocks.filter((b) => b.kind === 'block');
-    playable.forEach((b, i) => {
-      if (b.exited) {
+    playableSlots(level).forEach((b, i) => {
+      if (b.pendingFrom !== undefined) {
+        state[i * SLOTS] = PENDING;
+        state[i * SLOTS + 2] = b.color << 1;
+      } else if (b.exited) {
         state[i * SLOTS] = EXITED;
         state[i * SLOTS + 1] = 0;
+        state[i * SLOTS + 2] = b.color << 1;
       } else {
         state[i * SLOTS] = b.pos.x;
         state[i * SLOTS + 1] = b.pos.y;
-        state[i * SLOTS + 2] = b.raw ? RAW_FLAG : 0;
+        state[i * SLOTS + 2] = (b.raw ? RAW_FLAG : 0) | (b.color << 1);
       }
     });
     return state;
@@ -169,7 +188,7 @@ class SearchModel {
     }
     for (let i = 0; i < this.count; i++) {
       const px = state[i * SLOTS];
-      if (px === EXITED) continue;
+      if (px === EXITED || px === PENDING) continue;
       const py = state[i * SLOTS + 1];
       const shape = this.shapes[i];
       for (let s = 0; s < shape.length; s += 2) {
@@ -179,8 +198,7 @@ class SearchModel {
   }
 
   /** Whether every lane the block occupies on `side` is an open gate. */
-  fitsGate(state: Int8Array, index: number, side: Side): boolean {
-    const color = this.colors[index];
+  fitsGate(state: Int8Array, index: number, side: Side, color: number): boolean {
     if (color === CRATE_COLOR) return false;
     if (state[index * SLOTS + 2] & RAW_FLAG) return false;
     const px = state[index * SLOTS];
@@ -196,10 +214,11 @@ class SearchModel {
   /** How far block `index` can slide, and whether that slide exits the board. */
   slide(state: Int8Array, grid: Uint8Array, index: number, dir: Dir): { distance: number; exits: boolean } {
     const px = state[index * SLOTS];
-    if (px === EXITED) return { distance: 0, exits: false };
+    if (px === EXITED || px === PENDING) return { distance: 0, exits: false };
     const py = state[index * SLOTS + 1];
     const shape = this.shapes[index];
     const vec = DIR_VECTORS[dir];
+    let color = colourOf(state[index * SLOTS + 2]);
     const dirBit = 1 << ALL_DIRS.indexOf(dir);
     const side = sideForDir(dir);
     const limit = this.width + this.height;
@@ -223,8 +242,9 @@ class SearchModel {
           }
         }
       }
+      if (this.hasPools) color = this.glazeStep(px, py, shape, vec, step, color);
       if (anyOutside) {
-        if (this.fitsGate(state, index, side)) return { distance: step, exits: true };
+        if (this.fitsGate(state, index, side, color)) return { distance: step, exits: true };
         return { distance: step - 1, exits: false };
       }
       if (this.hasWet && this.entersWet(px, py, shape, vec, step)) return { distance: step, exits: false };
@@ -264,6 +284,49 @@ class SearchModel {
       }
     }
     return broke;
+  }
+
+  /** The block's colour after one more step: the pool under the leading cell, if any. */
+  glazeStep(px: number, py: number, shape: Int8Array, vec: { x: number; y: number }, step: number, color: number): number {
+    let best = -Infinity;
+    let hit = 0;
+    for (let s = 0; s < shape.length; s += 2) {
+      const x = px + shape[s] + vec.x * step;
+      const y = py + shape[s + 1] + vec.y * step;
+      if (x < 0 || y < 0 || x >= this.width || y >= this.height) continue;
+      const pool = this.pools[y * this.width + x];
+      if (pool === 0) continue;
+      const proj = x * vec.x + y * vec.y;
+      if (proj > best) {
+        best = proj;
+        hit = pool;
+      }
+    }
+    return hit === 0 ? color : hit - 1;
+  }
+
+  /** The colour block `index` has after sliding `distance` cells. */
+  glazeAfter(state: Int8Array, index: number, dir: Dir, distance: number): number {
+    let color = colourOf(state[index * SLOTS + 2]);
+    if (!this.hasPools) return color;
+    const vec = DIR_VECTORS[dir];
+    for (let step = 1; step <= distance; step++) {
+      color = this.glazeStep(state[index * SLOTS], state[index * SLOTS + 1], this.shapes[index], vec, step, color);
+    }
+    return color;
+  }
+
+  /** The cell just inside the gate block `index` leaves by, in the first lane it used. */
+  doorway(state: Int8Array, index: number, dir: Dir): [number, number] {
+    const px = state[index * SLOTS];
+    const py = state[index * SLOTS + 1];
+    const side = sideForDir(dir);
+    if (side === 'top' || side === 'bottom') {
+      const lane = px + Math.min(...this.xOffsets[index]);
+      return [lane, side === 'top' ? 0 : this.height - 1];
+    }
+    const lane = py + Math.min(...this.yOffsets[index]);
+    return [side === 'left' ? 0 : this.width - 1, lane];
   }
 
   /** Whether the block covered (nx, ny) one step earlier in this slide. */
@@ -313,6 +376,27 @@ class SearchModel {
     }
     return true;
   }
+}
+
+/**
+ * The search's blocks: every playable block on the board, then a slot for
+ * each small pot still inside a nested pot, with the id it will get.
+ */
+function playableSlots(level: Level): Array<Block & { pendingFrom?: number }> {
+  const playable: Array<Block & { pendingFrom?: number }> = level.blocks.filter((b) => b.kind === 'block');
+  for (const b of level.blocks) {
+    if (b.inner === undefined || b.exited || b.kind !== 'block') continue;
+    playable.push({
+      id: innerIdFor(level, b.id),
+      color: b.inner,
+      kind: 'block',
+      shape: [{ x: 0, y: 0 }],
+      pos: { x: 0, y: 0 },
+      exited: false,
+      pendingFrom: b.id,
+    });
+  }
+  return playable;
 }
 
 function keyOf(state: Int8Array): string {
@@ -372,9 +456,12 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
     model.fillGrid(state, grid);
 
     // Forced-exit pruning: one available exit replaces the whole move list.
+    // Not sound when a block could be re-glazed to open a kiln door first,
+    // nor for a nested pot, whose small pot lands in a doorway.
     let forced: { index: number; dir: Dir; distance: number } | null = null;
-    outer: for (let i = 0; i < model.count && !forced; i++) {
-      if (state[i * SLOTS] === EXITED) continue;
+    const canForce = !(model.hasPools && model.hasDoors);
+    outer: for (let i = 0; i < model.count && !forced && canForce; i++) {
+      if (state[i * SLOTS] === EXITED || model.child[i] >= 0) continue;
       for (const dir of ALL_DIRS) {
         const reach = model.slide(state, grid, i, dir);
         // An exit that caves in a crack can close a lane another block
@@ -389,12 +476,20 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
     const expand = (index: number, dir: Dir, distance: number, exits: boolean): number | null => {
       const next = Int8Array.from(state);
       model.breakCracks(state, next, index, dir, distance, exits);
+      const glazed = model.glazeAfter(state, index, dir, distance) << 1;
       if (exits) {
         next[index * SLOTS] = EXITED;
         next[index * SLOTS + 1] = 0;
-        next[index * SLOTS + 2] = 0;
+        next[index * SLOTS + 2] = glazed;
+        const child = model.child[index];
+        if (child >= 0) {
+          const [dx, dy] = model.doorway(state, index, dir);
+          next[child * SLOTS] = dx;
+          next[child * SLOTS + 1] = dy;
+        }
       } else {
         const vec = DIR_VECTORS[dir];
+        next[index * SLOTS + 2] = (state[index * SLOTS + 2] & RAW_FLAG) | glazed;
         if (model.firesOn(state, index, dir, distance)) next[index * SLOTS + 2] &= ~RAW_FLAG;
         next[index * SLOTS] = state[index * SLOTS] + vec.x * distance;
         next[index * SLOTS + 1] = state[index * SLOTS + 1] + vec.y * distance;

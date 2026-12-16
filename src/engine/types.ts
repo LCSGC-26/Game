@@ -40,6 +40,20 @@ export interface Block {
   raw?: boolean;
   /** Heavy stone: slides at most one cell per move. */
   heavy?: boolean;
+  /**
+   * A nested pot: the colour of the small pot inside. When this block leaves
+   * the board, the small pot is left on the cell just inside the gate.
+   */
+  inner?: number;
+  /** Set on a small pot that came out of a nested pot: that pot's id. */
+  fromId?: number;
+}
+
+/** A glaze pool: a block sliding over or onto it takes its colour. */
+export interface Pool {
+  x: number;
+  y: number;
+  color: number;
 }
 
 /**
@@ -105,6 +119,8 @@ export interface Level {
   tracks?: Track[];
   /** Cracked tiles, and whether each has caved in yet. */
   cracks?: Crack[];
+  /** Glaze pools: floor cells that re-glaze a block passing over them. */
+  pools?: Pool[];
   /** Length of the shortest solution, proven by the solver at build time. */
   minMoves: number;
   /**
@@ -136,8 +152,20 @@ export function cloneLevel(level: Level): Level {
     chutes: level.chutes?.map((c) => ({ ...c })),
     tracks: level.tracks?.map((c) => ({ ...c })),
     cracks: level.cracks?.map((c) => ({ ...c })),
+    pools: level.pools?.map((c) => ({ ...c })),
     solution: level.solution?.map((m) => ({ ...m })),
   };
+}
+
+/**
+ * The id the small pot inside nested pot `parentId` gets when it appears:
+ * after every id the level started with, in the order the nested pots are
+ * listed. The solver and the board both use this, so their ids agree.
+ */
+export function innerIdFor(level: Level, parentId: number): number {
+  const base = level.blocks.filter((b) => b.fromId === undefined);
+  const parents = base.filter((b) => b.inner !== undefined);
+  return Math.max(...base.map((b) => b.id)) + 1 + parents.findIndex((b) => b.id === parentId);
 }
 
 /** Absolute grid cells currently occupied by a block. */

@@ -13,7 +13,7 @@ import { solve } from '../engine/solver.ts';
 import { cloneLevel, type Cell, type Dir, type Level, type Move, blockCells } from '../engine/types.ts';
 
 interface Snapshot {
-  positions: Array<{ id: number; x: number; y: number; exited: boolean; raw: boolean }>;
+  positions: Array<{ id: number; x: number; y: number; exited: boolean; raw: boolean; color: number }>;
   /** Which cracked tiles had caved in. */
   broken: boolean[];
   moves: number;
@@ -45,18 +45,23 @@ export class Session {
         y: b.pos.y,
         exited: b.exited,
         raw: b.raw === true,
+        color: b.color,
       })),
       broken: (this.level.cracks ?? []).map((c) => c.broken === true),
     };
   }
 
   private restore(snapshot: Snapshot): void {
+    // A small pot that came out of a nested pot since then goes back inside.
+    const ids = new Set(snapshot.positions.map((p) => p.id));
+    this.level.blocks = this.level.blocks.filter((b) => ids.has(b.id));
     for (const saved of snapshot.positions) {
       const block = this.level.blocks.find((b) => b.id === saved.id);
       if (!block) continue;
       block.pos = { x: saved.x, y: saved.y };
       block.exited = saved.exited;
       block.raw = saved.raw || undefined;
+      block.color = saved.color;
     }
     (this.level.cracks ?? []).forEach((c, i) => {
       c.broken = snapshot.broken[i] || undefined;
