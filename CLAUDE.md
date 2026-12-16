@@ -51,8 +51,11 @@ Run `npm test` and `npm run typecheck` before every commit.
   the owner on 22 October 2026 after a Play search found no app by that name.
 - **Package id `com.tilekiln.glazeway`**: no personal name, and `com.tilekiln.`
   is the namespace for future games. Permanent after the first upload.
-- **Monetisation**: interstitials under the strict `AD_POLICY` in
-  `src/game/ads.ts`, plus opt-in rewarded ads. No timers, lives, energy or
+- **Monetisation**: interstitials under `AD_POLICY` in `src/game/ads.ts`
+  (revised 16 Dec 2026: first four levels free, then one per three levels
+  and one per chapter finish, never during play or over the win card), plus
+  opt-in rewarded ads (coin counter, doubling gift and Daily Kiln coins,
+  keeping a gift streak). No timers, lives, energy or
   paid hints; free unlimited undo and hints are the pitch.
 - **Difficulty plateaus at level 91** on purpose, against "levels become
   unbeatable" complaints.
@@ -107,9 +110,6 @@ messages, and push when a step is complete.
   par solution is already known), real CC0 sounds (Kenney) instead of
   synthesised ones, colour-blind shapes on by default, a shareable image of
   each cleared level.
-- A rewarded-ad placement: the unit is configured, but nothing calls
-  `showRewarded()` yet. Its promise ("watching an ad is always your choice")
-  was taken off the Promises screen until it exists.
 - **Remove Ads purchase**: hidden for the first release (owner's decision,
   23 October 2026) because no Play Billing exists. The buttons, the promise
   line and the privacy-policy section all come back with real billing, which

@@ -22,7 +22,7 @@ you or how you play, and it works with no network connection at all.
 
 ## Advertising
 
-Glazeway shows occasional full-screen ads supplied by **Google AdMob**.
+Glazeway shows occasional full-screen ads, and optional ads you choose to watch for coins, supplied by **Google AdMob**.
 
 To serve those ads, Google may collect and process data, including your
 device's advertising identifier. This processing is done by Google, not by us

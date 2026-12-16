@@ -51,10 +51,10 @@ ABOUT ADS: OUR PROMISES, IN THE APP
 Every promise below is written into the game itself, on the Promises screen:
 
 • No ad will ever interrupt a puzzle you are solving
-• No ad will ever play when you finish a level
-• No ads at all until after level 10
-• After that, at most one ad per four levels, and never twice within three minutes
-• The only ad you can choose to watch keeps your daily gift streak after one missed day, and saying no costs nothing else
+• No ad will ever cover your win; an ad waits until you tap to move on
+• Your first four levels have no ads
+• After that, one ad every three levels, and one when you finish a chapter
+• Every other ad is your choice: extra coins, doubling your daily gift or Daily Kiln coins, or keeping your gift streak after a missed day. Saying no costs nothing
 • Hints, undo and restart are always free
 • Coins buy themes, friends, glazes and effects, never anything you need to finish a level
 
