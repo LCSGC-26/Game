@@ -149,7 +149,8 @@ function run(job: (typeof jobs)[number]): Promise<void> {
 }
 
 const queue = [...jobs];
-const workers = Math.max(1, Math.min(jobs.length, availableParallelism() - 1));
+// BUILD_WORKERS caps the worker count, to leave the computer usable meanwhile.
+const workers = Math.max(1, Math.min(jobs.length, Number(process.env.BUILD_WORKERS) || availableParallelism() - 1));
 await Promise.all(
   Array.from({ length: workers }, async () => {
     while (queue.length) await run(queue.shift()!);

@@ -16,6 +16,7 @@ import { solve } from './solver.ts';
 import { Rng, seedForLevel } from './rng.ts';
 import { applyMove, findBlock, legalMoves, maxSlide } from './board.ts';
 import {
+  blockCells,
   type Block,
   type Cell,
   cloneLevel,
@@ -623,7 +624,17 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
   }
   if (obstacles.cracks > 0) {
     const taken = new Set([...(level.chutes ?? []), ...(level.tracks ?? [])].map((c) => c.y * level.width + c.x));
-    const cells = free.filter((c) => interior(c) && !taken.has(c.y * level.width + c.x)).slice(0, obstacles.cracks);
+    // A crack only matters where two blocks both need to pass, so solve the
+    // board as it stands and rank each open cell by how many different
+    // blocks the shortest solution sweeps across it.
+    const open = free.filter((c) => !taken.has(c.y * level.width + c.x));
+    const users = crossings(level);
+    const rank = (c: Cell): number => users.get(c.y * level.width + c.x) ?? 0;
+    const cells = open
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => rank(b.c) - rank(a.c) || a.i - b.i)
+      .map((e) => e.c)
+      .slice(0, obstacles.cracks);
     if (cells.length < obstacles.cracks) return false;
     level.cracks = cells.map((c) => ({ x: c.x, y: c.y }));
   }
@@ -664,6 +675,38 @@ export interface GenerateOptions {
  * lifted, the board has to solve in fewer moves. Checked for heavy stone,
  * cracked tiles and rail tracks, whichever is the level's newest.
  */
+/** Per cell, how many different blocks the shortest solution sweeps across it. */
+function crossings(level: Level): Map<number, number> {
+  const result = solve(level, { maxStates: 60_000 });
+  const seen = new Map<number, Set<number>>();
+  if (!result.solved) return new Map();
+  const replay = cloneLevel(level);
+  for (const move of result.solution) {
+    const block = findBlock(replay, move.blockId);
+    if (!block) break;
+    const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[move.dir];
+    for (let step = 0; step <= move.distance; step++) {
+      for (const c of block.shape) {
+        const x = block.pos.x + c.x + v[0] * step;
+        const y = block.pos.y + c.y + v[1] * step;
+        if (x < 0 || y < 0 || x >= level.width || y >= level.height) continue;
+        const i = y * level.width + x;
+        if (!seen.has(i)) seen.set(i, new Set());
+        seen.get(i)!.add(block.id);
+      }
+    }
+    applyMove(replay, move);
+  }
+  return new Map([...seen].map(([i, ids]) => [i, ids.size]));
+}
+
+/** Whether a block starts on top of a cracked tile, hiding it. */
+function cracksHidden(level: Level): boolean {
+  if (!level.cracks) return false;
+  const covered = new Set(level.blocks.flatMap((b) => blockCells(b).map((c) => c.y * level.width + c.x)));
+  return level.cracks.some((c) => covered.has(c.y * level.width + c.x));
+}
+
 function headlineBites(level: Level, minMoves: number, maxStates: number): boolean {
   let lifted: Level;
   if (level.blocks.some((b) => b.heavy)) lifted = { ...level, blocks: level.blocks.map((b) => ({ ...b, heavy: undefined })) };
@@ -727,8 +770,9 @@ function climbStart(
     }
     // The nudges must not fire raw clay or park it on a kiln before play starts.
     if (!rawIntact(level, next)) continue;
-    // Nor cave in a cracked tile before the player has touched the board.
-    if (next.cracks?.some((c) => c.broken)) continue;
+    // Nor cave in a cracked tile before the player has touched the board,
+    // or park a block on one, where the player could not see it.
+    if (next.cracks?.some((c) => c.broken) || cracksHidden(next)) continue;
     const result = solve(next, { maxStates: hintBudget });
     if (!result.solved || result.minMoves > maxMoves) continue;
     // The nudges must keep rail tracks mattering.

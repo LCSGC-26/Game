@@ -13,8 +13,8 @@ Nothing here is on Play yet, so any level above 200 may still change.
 |---|---|---|---|---|
 | 11 | 201-220 | Potters' Harbour | One-way chutes | Built 15 Dec |
 | 12 | 221-240 | Rice Terraces | Rail tracks | Built 15 Dec |
-| 13 | 241-260 | Fern Gully | Cracked tiles | To do |
-| 14 | 261-280 | Old Mill | Heavy blocks | To do |
+| 13 | 241-260 | Fern Gully | Cracked tiles | Built 16 Dec |
+| 14 | 261-280 | Old Mill | Heavy blocks | Built 16 Dec |
 | 15 | 281-300 | Coral Reef | Glaze pools | To do |
 | 16 | 301-320 | Red Centre | Nested pots | To do |
 | 17 | 321-340 | Clocktower | Paired blocks | To do |
@@ -28,6 +28,15 @@ How to add a pair: engine rule in `board.ts` and the solver, schedule in
 `node scripts/build-levels.ts <last> --only warm:<from>-<last>,hot:...,white:...`.
 At release: the "200 levels" wording in the store listing and copy, the
 version bump, and a phone check of every new obstacle.
+
+From chapter 13 on, `laterObstacles()` follows one pattern: the chapter's own
+obstacle on every level (`CHAPTER_OBSTACLE`, a lower count on the first ten
+levels), the previous chapter's on odd levels after the first three, and any
+earlier one (`RETURNING`) on even levels. The generator rejects a level where
+lifting the chapter's own obstacle does not shorten the par
+(`headlineBites`). Each new pair of chapters adds one setup move to the band
+in `profileForLevel()` (levels 241 and up: warm [5,15], hot [5,16], white
+[6,17]).
 
 ## 1.3.5 (10 December 2026): Christmas season, sent for production review at 100%
 

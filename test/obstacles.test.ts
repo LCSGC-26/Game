@@ -5,7 +5,7 @@ import { applyMove, encodeState, isSolved, legalMoves, maxSlide } from '../src/e
 import { solve } from '../src/engine/solver.ts';
 import { generateLevel, obstaclesFor } from '../src/engine/generator.ts';
 import { Session } from '../src/game/session.ts';
-import { cloneLevel, type Block, type Level } from '../src/engine/types.ts';
+import { blockCells, cloneLevel, type Block, type Level } from '../src/engine/types.ts';
 import { Rng } from '../src/engine/rng.ts';
 
 const one = [{ x: 0, y: 0 }];
@@ -401,12 +401,13 @@ describe('obstacles from level 241', () => {
     assert.equal(obstaclesFor(243, 'warm').rails, 0);
   });
 
-  it('level 241 has two inside cracks, all intact, and a winning solution', () => {
+  it('level 241 has two cracks, all intact and in view, and a winning solution', () => {
     const l = generateLevel(241, { maxStatesPerSolve: 60_000 });
     assert.equal(l.cracks?.length, 2);
+    const covered = new Set(l.blocks.flatMap((b) => blockCells(b).map((c) => `${c.x},${c.y}`)));
     for (const c of l.cracks!) {
-      assert.ok(c.x > 0 && c.y > 0 && c.x < l.width - 1 && c.y < l.height - 1);
       assert.equal(c.broken, undefined);
+      assert.ok(!covered.has(`${c.x},${c.y}`), 'no block starts on a crack');
     }
     const replay = cloneLevel(l);
     for (const m of l.solution!) assert.ok(applyMove(replay, m).ok);
