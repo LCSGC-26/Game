@@ -38,6 +38,18 @@ lifting the chapter's own obstacle does not shorten the par
 in `profileForLevel()` (levels 241 and up: warm [5,15], hot [5,16], white
 [6,17]).
 
+## 1.3.6 (16 December 2026): new ad placements, sent for production review at 100%
+
+versionCode 13, built from branch `release/1.3.6` (1.3.5 plus the ad commit
+only; chapters 11+ were held back for 1.4.0, which must use versionCode 14+).
+AdMob showed 0 requests from Glazeway: the only interstitial check ran on
+returning to the menu, and Next skipped it. Now: first ad leaving level 4,
+then every 3 levels, plus one per chapter finish; rewarded coin offers
+(coin counters, doubled gift and Daily Kiln coins). Design:
+docs/superpowers/specs/2026-12-16-ad-placements-design.md. Store listing
+"About ads" (en-AU and en-US) and the hosted privacy policy updated the same
+day. Not yet checked on a phone with live ads.
+
 ## 1.3.5 (10 December 2026): Christmas season, sent for production review at 100%
 
 versionCode 12. Everything in docs/superpowers/specs/2026-12-07-christmas-season-design.md:
