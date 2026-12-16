@@ -1466,6 +1466,20 @@ const OBSTACLE_TIPS: ObstacleTip[] = [
     text: 'Blocks slide along the rails, never across them.',
     seenIn: (l) => (l.tracks?.length ?? 0) > 0,
   },
+  {
+    id: 'crack',
+    icon: 'crack',
+    title: 'Cracked tile',
+    text: 'Takes one block. Once a block slides off it, it caves in and nothing can cross.',
+    seenIn: (l) => (l.cracks?.length ?? 0) > 0,
+  },
+  {
+    id: 'heavy',
+    icon: 'heavy',
+    title: 'Heavy stone',
+    text: 'Too heavy to slide far. It moves one square per move.',
+    seenIn: (l) => l.blocks.some((b) => b.heavy === true),
+  },
 ];
 
 /** One card, one tap, the first time a level shows an obstacle the player has not met. */

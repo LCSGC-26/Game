@@ -266,3 +266,50 @@ export function greatKiln(x, y, s) {
     + kiln(x, y - 46 * s, 2.05 * s) + g.c(-42, -104, 8, '#5b2414') + g.c(-42, -104, 5.5, '#ffb347') + g.c(42, -104, 8, '#5b2414') + g.c(42, -104, 5.5, '#ffb347') + g.c(0, -140, 8, '#5b2414') + g.c(0, -140, 5.5, '#ffb347')
     + banner(x - 82 * s, y - 24 * s, s, TILES[1]) + banner(x + 82 * s, y - 24 * s, s, TILES[3]) + banner(x - 62 * s, y - 48 * s, s * 0.9, TILES[0]) + banner(x + 62 * s, y - 48 * s, s * 0.9, TILES[2]);
 }
+
+/* ---- 13. Fern Gully and 14. Old Mill ---- */
+export function treeFern(x, y, s) {
+  // A tree fern: a shaggy trunk topped by a ring of drooping fronds.
+  const g = S(x, y, s); let o = shadow(x, y + 2, 22 * s) + g.r(-5, -64, 10, 64, 4, '#5a4632') + g.r(1, -64, 4, 64, 2, '#473623');
+  for (const dy of [-12, -26, -40, -54]) o += g.r(-6, dy, 12, 3, 1.5, '#6f573c');
+  for (const a of [-170, -140, -110, -70, -40, -10]) {
+    const r = (a * Math.PI) / 180;
+    o += g.e(Math.cos(r) * 17, -68 + Math.sin(r) * 9 + 8, 19, 4.4, '#1f6a4a', a + (a < -90 ? 14 : -14));
+  }
+  for (const a of [-155, -125, -90, -55, -25]) {
+    const r = (a * Math.PI) / 180;
+    o += g.e(Math.cos(r) * 16, -72 + Math.sin(r) * 9 + 8, 17, 3.6, a % 2 ? '#2f8a5f' : '#3fa070', a + (a < -90 ? 14 : -14));
+  }
+  return o + g.c(0, -70, 4.5, '#6fbf8f');
+}
+export function mossRock(x, y, s) {
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 24 * s) + g.p([[-22, 0], [-20, -16], [-6, -26], [12, -24], [22, -10], [22, 0]], '#56626a') + g.p([[-19, -2], [-18, -15], [-6, -23], [8, -22], [8, -2]], '#7f8c94')
+    + g.dome(-4, -22, 17, 7, '#3f8f5a') + g.dome(-8, -22, 10, 5, '#5db77a') + g.c(15, -9, 3, '#3f8f5a');
+}
+export function sack(x, y, s, c = '#e9dcc0') {
+  const g = S(x, y, s), d = shade(c, 0.22);
+  return shadow(x, y + 2, 14 * s) + g.p([[-11, 0], [-13, -18], [-6, -26], [6, -26], [13, -18], [11, 0]], d) + g.p([[-10, -2], [-12, -19], [-5, -27], [5, -27], [12, -19], [10, -2]], c)
+    + g.r(-7, -29, 14, 5, 2.5, d) + g.r(-6, -14, 12, 8, 3, TILES[5], 0.9) + g.r(-8, -22, 4, 3, 1.5, tint(c, 0.5));
+}
+export function millstone(x, y, s) {
+  // A round grinding stone on its edge, with a spoked groove pattern and a hub hole.
+  const g = S(x, y, s); let o = shadow(x, y + 2, 22 * s) + g.c(0, -20, 21, '#7f8a94') + g.c(0, -23, 21, STONE) + g.c(0, -23, 17, STONE2) + g.c(0, -23, 4.5, '#6f7882');
+  for (let k = 0; k < 6; k++) o += g.rr(-1.2, -37, 2.4, 11, 1, '#9aa3ad', k * 60, 0, -23);
+  return o + g.r(-24, -2, 48, 4, 2, '#6f7882');
+}
+export function watermill(x, y, s) {
+  // A timber-and-plaster mill house with a waterwheel turning against its left wall.
+  const g = S(x, y, s);
+  return waterwheel(x - 32 * s, y, s * 0.78) + shadow(x + 6 * s, y + 3, 38 * s) + g.r(-8, -50, 50, 53, 3, '#dcc294') + g.r(-8, -52, 50, 52, 3, CREAM) + g.r(-8, -52, 5, 52, 2, WOOD2) + g.r(37, -52, 5, 52, 2, WOOD2) + g.r(-8, -30, 50, 4, 1.5, WOOD2)
+    + g.p([[-16, -48], [4, -76], [30, -76], [50, -48]], '#6f452c') + g.p([[-16, -52], [4, -80], [30, -80], [50, -52]], '#a56c44') + g.r(2, -64, 26, 3, 1.5, '#c98d4e')
+    + g.r(15, -20, 14, 21, 2, '#8a5a3c') + g.c(17, -9, 1.4, '#ffd556') + g.r(1, -44, 11, 11, 2, GLASS) + g.r(21, -44, 11, 11, 2, GLASS) + g.r(14, -74, 8, 8, 2, '#6f452c');
+}
+export function wheat(x, y, s) {
+  // A small patch of wheat: five stalks topped with golden ears.
+  const g = S(x, y, s); let o = '';
+  [[-10, 20, 0], [-5, 25, -6], [0, 28, 0], [5, 24, 6], [10, 19, 0]].forEach(([dx, h, rot]) => {
+    o += g.rr(dx - 0.8, -h, 1.6, h, 0.8, '#b8a043', rot, dx, 0) + g.e(dx, -h - 4, 2.6, 5.5, '#f2c75a', rot) + g.e(dx + 0.6, -h - 5, 1.2, 3.5, '#f9dd8c', rot);
+  });
+  return o;
+}

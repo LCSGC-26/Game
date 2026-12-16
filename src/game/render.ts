@@ -15,7 +15,7 @@
  */
 
 import { gateIsOpen } from '../engine/board.ts';
-import { blockCells, type Block, type Chute, type Gate, type Level, type Track } from '../engine/types.ts';
+import { blockCells, type Block, type Chute, type Crack, type Gate, type Level, type Track } from '../engine/types.ts';
 import type { GlazeId, RimId } from './cosmetics.ts';
 import type { Particles } from './particles.ts';
 import { drawRimLive, drawRimStatic, drawWinEffect, type WinFx } from './rim.ts';
@@ -900,6 +900,8 @@ function drawBlock(
   ctx.lineWidth = Math.max(1.2, cell * 0.025);
   ctx.stroke();
 
+  if (block.heavy) drawHeavyStraps(ctx, block, vp, dx, dy, base, face);
+
   if (highlighted) {
     const pulse = options.reduceMotion ? 1 : 0.55 + Math.sin(options.time * 5.5) * 0.45;
     face();
@@ -1211,6 +1213,112 @@ function drawChuteCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, ce
   ctx.restore();
 }
 
+/**
+ * A cracked tile: a raised floor slab with cut fracture lines. Once it caves
+ * in it becomes a pit, with its far walls lit and its floor in shadow.
+ */
+function drawCrackCell(ctx: CanvasRenderingContext2D, c: Crack, x0: number, y0: number, cell: number): void {
+  const m = cell * 0.08;
+  const w = cell - m * 2;
+  const r = cell * 0.1;
+  if (c.broken) {
+    // The pit: dark floor, a lit lower wall (facing the light) and a lip.
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    box(ctx, x0 + m, y0 + m, w, w, r);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    box(ctx, x0 + m, y0 + m + w * 0.62, w, w * 0.38, r);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    box(ctx, x0 + m, y0 + m, w, w * 0.22, r);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = Math.max(1, cell * 0.025);
+    box(ctx, x0 + m, y0 + m, w, w, r);
+    ctx.stroke();
+    return;
+  }
+  // The slab, sitting slightly proud of the floor.
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  box(ctx, x0 + m, y0 + m + 2, w, w, r);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  box(ctx, x0 + m, y0 + m, w, w, r);
+  ctx.fill();
+  // Fracture lines: a dark cut with a lit edge just below it.
+  const px = (f: number): number => x0 + f * cell;
+  const py = (f: number): number => y0 + f * cell;
+  const lines: Array<Array<[number, number]>> = [
+    [[0.18, 0.3], [0.38, 0.42], [0.47, 0.33], [0.62, 0.5], [0.82, 0.46]],
+    [[0.47, 0.33], [0.5, 0.14]],
+    [[0.62, 0.5], [0.55, 0.7], [0.66, 0.86]],
+  ];
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [colour, shift, width] of [
+    ['rgba(255,255,255,0.22)', Math.max(1, cell * 0.022), 0.03],
+    ['rgba(0,0,0,0.55)', 0, 0.035],
+  ] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = Math.max(1.2, cell * width);
+    ctx.beginPath();
+    for (const line of lines) {
+      line.forEach(([fx, fy], i) => (i === 0 ? ctx.moveTo(px(fx), py(fy) + shift) : ctx.lineTo(px(fx), py(fy) + shift)));
+    }
+    ctx.stroke();
+  }
+}
+
+/**
+ * Heavy stone: two iron straps across the tile, riveted at each end. The
+ * face keeps its colour, which carries the rules.
+ */
+function drawHeavyStraps(
+  ctx: CanvasRenderingContext2D,
+  block: Block,
+  vp: Viewport,
+  dx: number,
+  dy: number,
+  base: string,
+  face: () => void,
+): void {
+  const { cell } = vp;
+  const bounds = blockBounds(block, vp, dx, dy);
+  const horizontal = bounds.w >= bounds.h;
+  const strap = Math.max(3, cell * 0.11);
+  ctx.save();
+  face();
+  ctx.clip();
+  for (const f of [0.28, 0.72]) {
+    const along = horizontal ? bounds.x + bounds.w * f - strap / 2 : bounds.y + bounds.h * f - strap / 2;
+    const rect = (shift: number, colour: string, grow = 0): void => {
+      ctx.fillStyle = colour;
+      if (horizontal) ctx.fillRect(along - grow, bounds.y + shift, strap + grow * 2, bounds.h);
+      else ctx.fillRect(bounds.x + shift, along - grow, bounds.w, strap + grow * 2);
+    };
+    rect(2, withAlpha(shade(base, 0.6), 0.6), 0.5);
+    rect(0, '#5d646d');
+    // Lit top edge of the strap.
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    if (horizontal) ctx.fillRect(along, bounds.y, strap * 0.3, bounds.h);
+    else ctx.fillRect(bounds.x, along, bounds.w, strap * 0.3);
+    // Rivets near each end.
+    for (const e of [0.18, 0.82]) {
+      const rx = horizontal ? along + strap / 2 : bounds.x + bounds.w * e;
+      const ry = horizontal ? bounds.y + bounds.h * e : along + strap / 2;
+      ctx.fillStyle = '#3c424a';
+      ctx.beginPath();
+      ctx.arc(rx, ry + 0.8, strap * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#aab2bb';
+      ctx.beginPath();
+      ctx.arc(rx, ry, strap * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 /** Wet clay: a darker, glossy patch of slip on the floor. */
 function drawWetCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number, variant: number): void {
   const mirror = variant % 2 === 1;
@@ -1261,6 +1369,9 @@ function drawFloorObstacles(ctx: CanvasRenderingContext2D, level: Level, vp: Vie
   }
   for (const t of level.tracks ?? []) {
     drawTrackCell(ctx, level, t, originX + t.x * cell, originY + t.y * cell, cell);
+  }
+  for (const c of level.cracks ?? []) {
+    drawCrackCell(ctx, c, originX + c.x * cell, originY + c.y * cell, cell);
   }
 }
 
@@ -1409,7 +1520,7 @@ function drawDoors(
   return busy;
 }
 
-export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail';
+export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 'crack' | 'heavy';
 
 /**
  * Paints a small picture of an obstacle into a canvas, with the same draw
@@ -1418,7 +1529,7 @@ export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail';
 export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, theme: Theme, glyphs: boolean): void {
   const dpr = canvasScale();
   const cell = 52;
-  const cols = kind === 'raw' || kind === 'rail' ? 2 : 1;
+  const cols = kind === 'raw' || kind === 'rail' || kind === 'crack' ? 2 : 1;
   canvas.width = Math.round(cell * cols * dpr);
   canvas.height = Math.round(cell * dpr);
   canvas.style.width = `${cell * cols}px`;
@@ -1446,6 +1557,11 @@ export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, 
     drawPots(ctx, piece({ kind: 'crate', color: -1 }), vp, 0, 0);
   } else if (kind === 'wet') {
     drawWetCell(ctx, 0, 0, cell, 0);
+  } else if (kind === 'crack') {
+    drawCrackCell(ctx, { x: 0, y: 0 }, 0, 0, cell);
+    drawCrackCell(ctx, { x: 1, y: 0, broken: true }, cell, 0, cell);
+  } else if (kind === 'heavy') {
+    drawBlock(ctx, piece({ heavy: true, color: 3 }), vp, options, 0, 0);
   } else if (kind === 'chute') {
     drawChuteCell(ctx, 0, 0, cell, 'right');
   } else if (kind === 'rail') {
@@ -1500,7 +1616,7 @@ function staticLayerFor(
   dpr: number,
 ): CanvasImageSource {
   const { width, height } = ctx.canvas;
-  const key = [width, height, dpr, vp.cell, vp.wall, vp.originX, vp.originY, options.theme.id, options.glyphs, options.rim ?? ''].join('|');
+  const key = [width, height, dpr, vp.cell, vp.wall, vp.originX, vp.originY, options.theme.id, options.glyphs, options.rim ?? '', (level.cracks ?? []).map((c) => (c.broken ? 1 : 0)).join('')].join('|');
   if (staticLayer && staticLayer.level === level && staticLayer.key === key) {
     return staticLayer.bitmap ?? staticLayer.canvas;
   }
