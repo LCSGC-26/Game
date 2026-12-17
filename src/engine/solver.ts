@@ -25,6 +25,8 @@ import {
   type Level,
   type Move,
   type Side,
+  normalise,
+  turnCells,
 } from './types.ts';
 import { sideForDir } from './board.ts';
 
@@ -35,8 +37,8 @@ const CRATE_MARK = 255;
 
 const SIDE_INDEX: Record<Side, number> = { top: 0, bottom: 1, left: 2, right: 3 };
 
-/** Slots per block in a search state: x, y, flags (raw bit, then colour << 1). */
-const SLOTS = 3;
+/** Slots per block in a search state: x, y, flags (raw bit, then colour << 1), turn. */
+const SLOTS = 4;
 const RAW_FLAG = 1;
 const colourOf = (flags: number): number => flags >> 1;
 
@@ -46,9 +48,21 @@ class SearchModel {
   readonly height: number;
   readonly count: number;
   readonly blockIds: number[];
-  readonly shapes: Int8Array[];
-  readonly xOffsets: Int8Array[];
-  readonly yOffsets: Int8Array[];
+  /** Per block, per quarter turn: the shape as flat x, y pairs. */
+  readonly turns: Int8Array[][];
+  readonly xTurns: Int8Array[][];
+  readonly yTurns: Int8Array[][];
+  /** Per block: its partner's slot, or -1. */
+  readonly partner: Int16Array;
+  /** Turntable cells, in the level's order. */
+  readonly tables: Int32Array;
+  readonly isTable: Uint8Array;
+  /** Shared gates: side index, first lane, length; flip flags sit after the cracks. */
+  readonly shared: Array<{ side: Side; start: number; length: number }>;
+  readonly sharedBase: number;
+  /** Per gate lane: shared gate index + 1, and whether the lane's colour is its second one. */
+  private readonly laneShared: Int16Array;
+  private readonly laneAlt: Uint8Array;
   readonly colors: Int8Array;
   readonly baseGrid: Uint8Array;
   readonly wet: Uint8Array;
@@ -75,6 +89,8 @@ class SearchModel {
   /** Per gate lane: key colour + 1 for a kiln door, 0 for an ordinary gate. */
   private readonly gateKeys: Int8Array;
   private readonly laneStride: number;
+  /** Each shared gate's flip flag at the start of the search. */
+  private readonly sharedStart: number[] = [];
 
   constructor(level: Level) {
     this.width = level.width;
@@ -88,20 +104,40 @@ class SearchModel {
     this.pools = new Uint8Array(level.width * level.height);
     for (const p of level.pools ?? []) this.pools[p.y * level.width + p.x] = p.color + 1;
     this.hasPools = (level.pools?.length ?? 0) > 0;
-    this.shapes = playable.map((b) => {
-      const flat = new Int8Array(b.shape.length * 2);
-      b.shape.forEach((c, i) => {
-        flat[i * 2] = c.x;
-        flat[i * 2 + 1] = c.y;
-      });
-      return flat;
+    const hasTables = (level.turntables?.length ?? 0) > 0;
+    const shapeTurns = playable.map((b) => {
+      const list = [b.shape];
+      if (!hasTables || b.shape.length < 2) return list;
+      const same = (a: typeof b.shape, c: typeof b.shape): boolean =>
+        a.every((p) => c.some((q) => q.x === p.x && q.y === p.y));
+      for (;;) {
+        const next = normalise(turnCells(list[list.length - 1], { x: 0, y: 0 })).shape;
+        if (same(next, b.shape)) return list;
+        list.push(next);
+      }
     });
-    this.xOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.x))));
-    this.yOffsets = playable.map((b) => Int8Array.from(new Set(b.shape.map((c) => c.y))));
+    this.turns = shapeTurns.map((list) =>
+      list.map((shape) => {
+        const flat = new Int8Array(shape.length * 2);
+        shape.forEach((c, i) => {
+          flat[i * 2] = c.x;
+          flat[i * 2 + 1] = c.y;
+        });
+        return flat;
+      }),
+    );
+    this.xTurns = shapeTurns.map((list) => list.map((shape) => Int8Array.from(new Set(shape.map((c) => c.x)))));
+    this.yTurns = shapeTurns.map((list) => list.map((shape) => Int8Array.from(new Set(shape.map((c) => c.y)))));
+    this.partner = Int16Array.from(playable.map((b) => (b.pair === undefined ? -1 : playable.findIndex((c) => c.id === b.pair))));
+    this.tables = Int32Array.from((level.turntables ?? []).map((c) => c.y * level.width + c.x));
+    this.isTable = new Uint8Array(level.width * level.height);
+    for (const t of this.tables) this.isTable[t] = 1;
     this.colors = Int8Array.from(playable.map((b) => b.color));
     this.heavy = Uint8Array.from(playable.map((b) => (b.heavy ? 1 : 0)));
     this.cracks = Int32Array.from((level.cracks ?? []).map((c) => c.y * level.width + c.x));
     this.crackBase = this.count * SLOTS;
+    this.shared = level.gates.filter((g) => g.alt !== undefined).map((g) => ({ side: g.side, start: g.start, length: g.length }));
+    this.sharedBase = this.crackBase + this.cracks.length;
 
     this.baseGrid = new Uint8Array(level.width * level.height);
     for (const b of level.blocks) {
@@ -127,17 +163,34 @@ class SearchModel {
     this.hasEntryRules = (level.chutes?.length ?? 0) + (level.tracks?.length ?? 0) > 0;
     this.hasKilns = (level.kilns?.length ?? 0) > 0;
 
-    const colorCount = Math.max(1, ...level.gates.map((g) => g.color + 1));
+    const colorCount = Math.max(1, ...level.gates.map((g) => Math.max(g.color, g.alt ?? 0) + 1));
     this.laneStride = Math.max(level.width, level.height);
     this.gateLanes = new Uint8Array(colorCount * 4 * this.laneStride);
     this.gateKeys = new Int8Array(colorCount * 4 * this.laneStride);
+    this.laneShared = new Int16Array(colorCount * 4 * this.laneStride);
+    this.laneAlt = new Uint8Array(colorCount * 4 * this.laneStride);
+    let sharedIndex = 0;
     for (const g of level.gates) {
-      for (let lane = g.start; lane < g.start + g.length; lane++) {
-        const idx = (g.color * 4 + SIDE_INDEX[g.side]) * this.laneStride + lane;
-        if (idx >= 0 && idx < this.gateLanes.length) {
-          this.gateLanes[idx] = 1;
-          this.gateKeys[idx] = g.key === undefined ? 0 : g.key + 1;
+      const colours = g.alt === undefined ? [g.color] : [g.color, g.alt];
+      // A shared gate's lanes count under both its colours; which one is open
+      // depends on its flip flag in the state. It starts as given here.
+      const startFlipped = g.flipped ? 1 : 0;
+      colours.forEach((color, which) => {
+        for (let lane = g.start; lane < g.start + g.length; lane++) {
+          const idx = (color * 4 + SIDE_INDEX[g.side]) * this.laneStride + lane;
+          if (idx >= 0 && idx < this.gateLanes.length) {
+            this.gateLanes[idx] = 1;
+            this.gateKeys[idx] = g.key === undefined ? 0 : g.key + 1;
+            if (g.alt !== undefined) {
+              this.laneShared[idx] = sharedIndex + 1;
+              this.laneAlt[idx] = which;
+            }
+          }
         }
+      });
+      if (g.alt !== undefined) {
+        this.sharedStart.push(startFlipped);
+        sharedIndex++;
       }
     }
   }
@@ -154,15 +207,20 @@ class SearchModel {
     if (lane < 0 || lane >= this.laneStride) return false;
     const idx = (color * 4 + SIDE_INDEX[side]) * this.laneStride + lane;
     if (idx < 0 || idx >= this.gateLanes.length || this.gateLanes[idx] !== 1) return false;
+    const shared = this.laneShared[idx];
+    if (shared !== 0 && state[this.sharedBase + shared - 1] !== this.laneAlt[idx]) return false;
     const key = this.gateKeys[idx];
     return key === 0 || this.colourGone(state, key - 1);
   }
 
   /** State layout: SLOTS Int8 slots per block; x === EXITED means gone. */
   initialState(level: Level): Int8Array {
-    const state = new Int8Array(this.count * SLOTS + this.cracks.length);
+    const state = new Int8Array(this.count * SLOTS + this.cracks.length + this.shared.length);
     (level.cracks ?? []).forEach((c, i) => {
       state[this.crackBase + i] = c.broken ? 1 : 0;
+    });
+    this.sharedStart.forEach((f, i) => {
+      state[this.sharedBase + i] = f;
     });
     playableSlots(level).forEach((b, i) => {
       if (b.pendingFrom !== undefined) {
@@ -181,6 +239,11 @@ class SearchModel {
     return state;
   }
 
+  /** Block `index`'s shape as it is turned in this state. */
+  shapeOf(state: Int8Array, index: number): Int8Array {
+    return this.turns[index][state[index * SLOTS + 3]];
+  }
+
   fillGrid(state: Int8Array, grid: Uint8Array): void {
     grid.set(this.baseGrid);
     for (let i = 0; i < this.cracks.length; i++) {
@@ -190,7 +253,7 @@ class SearchModel {
       const px = state[i * SLOTS];
       if (px === EXITED || px === PENDING) continue;
       const py = state[i * SLOTS + 1];
-      const shape = this.shapes[i];
+      const shape = this.shapeOf(state, i);
       for (let s = 0; s < shape.length; s += 2) {
         grid[(py + shape[s + 1]) * this.width + px + shape[s]] = i + 1;
       }
@@ -203,7 +266,8 @@ class SearchModel {
     if (state[index * SLOTS + 2] & RAW_FLAG) return false;
     const px = state[index * SLOTS];
     const py = state[index * SLOTS + 1];
-    const offsets = side === 'top' || side === 'bottom' ? this.xOffsets[index] : this.yOffsets[index];
+    const turn = state[index * SLOTS + 3];
+    const offsets = side === 'top' || side === 'bottom' ? this.xTurns[index][turn] : this.yTurns[index][turn];
     const base = side === 'top' || side === 'bottom' ? px : py;
     for (let i = 0; i < offsets.length; i++) {
       if (!this.gateOpen(state, color, side, base + offsets[i])) return false;
@@ -211,12 +275,30 @@ class SearchModel {
     return true;
   }
 
-  /** How far block `index` can slide, and whether that slide exits the board. */
-  slide(state: Int8Array, grid: Uint8Array, index: number, dir: Dir): { distance: number; exits: boolean } {
+  /** Block `index`'s partner slot while both are on the board, or -1. */
+  livePartner(state: Int8Array, index: number): number {
+    const p = this.partner[index];
+    if (p < 0 || state[index * SLOTS] === EXITED || state[p * SLOTS] === EXITED || state[p * SLOTS] === PENDING) return -1;
+    return p;
+  }
+
+  /** How far block `index` can go, with its partner if it has one (mirrors maxSlide). */
+  reach(state: Int8Array, grid: Uint8Array, index: number, dir: Dir): { distance: number; exits: boolean } {
+    const p = this.livePartner(state, index);
+    if (p < 0) return this.slide(state, grid, index, dir, -1);
+    const own = this.slide(state, grid, index, dir, p);
+    const theirs = this.slide(state, grid, p, dir, index);
+    if (own.distance <= theirs.distance) return own;
+    return { distance: theirs.distance, exits: false };
+  }
+
+  /** How far block `index` alone can slide, treating slot `ignore` as floor. */
+  slide(state: Int8Array, grid: Uint8Array, index: number, dir: Dir, ignore: number): { distance: number; exits: boolean } {
     const px = state[index * SLOTS];
     if (px === EXITED || px === PENDING) return { distance: 0, exits: false };
     const py = state[index * SLOTS + 1];
-    const shape = this.shapes[index];
+    const shape = this.shapeOf(state, index);
+    const other = ignore + 1;
     const vec = DIR_VECTORS[dir];
     let color = colourOf(state[index * SLOTS + 2]);
     const dirBit = 1 << ALL_DIRS.indexOf(dir);
@@ -234,7 +316,7 @@ class SearchModel {
           continue;
         }
         const occupant = grid[ny * this.width + nx];
-        if (occupant !== 0 && occupant !== self) return { distance: step - 1, exits: false };
+        if (occupant !== 0 && occupant !== self && occupant !== other) return { distance: step - 1, exits: false };
         if (this.hasEntryRules) {
           const mask = this.entryMask[ny * this.width + nx];
           if (mask !== 0 && !(mask & dirBit) && !this.held(px, py, shape, vec, step, nx, ny)) {
@@ -254,14 +336,11 @@ class SearchModel {
   }
 
   /**
-   * Marks in `next` every intact crack that block `index` covers before or
-   * during a move and does not cover at its end. Returns whether any broke.
+   * Marks in `next` every intact crack the moving blocks cover before or
+   * during a move and none of them covers at its end. Returns whether any broke.
    */
-  breakCracks(state: Int8Array, next: Int8Array | null, index: number, dir: Dir, distance: number, exits: boolean): boolean {
+  breakCracks(state: Int8Array, next: Int8Array | null, movers: Array<{ index: number; exits: boolean }>, dir: Dir, distance: number): boolean {
     if (this.cracks.length === 0) return false;
-    const px = state[index * SLOTS];
-    const py = state[index * SLOTS + 1];
-    const shape = this.shapes[index];
     const vec = DIR_VECTORS[dir];
     let broke = false;
     for (let i = 0; i < this.cracks.length; i++) {
@@ -270,11 +349,16 @@ class SearchModel {
       const cy = Math.floor(this.cracks[i] / this.width);
       let covered = false;
       let atEnd = false;
-      for (let step = 0; step <= distance; step++) {
-        for (let s = 0; s < shape.length; s += 2) {
-          if (px + shape[s] + vec.x * step === cx && py + shape[s + 1] + vec.y * step === cy) {
-            covered = true;
-            if (step === distance && !exits) atEnd = true;
+      for (const { index, exits } of movers) {
+        const px = state[index * SLOTS];
+        const py = state[index * SLOTS + 1];
+        const shape = this.shapeOf(state, index);
+        for (let step = 0; step <= distance; step++) {
+          for (let s = 0; s < shape.length; s += 2) {
+            if (px + shape[s] + vec.x * step === cx && py + shape[s + 1] + vec.y * step === cy) {
+              covered = true;
+              if (step === distance && !exits) atEnd = true;
+            }
           }
         }
       }
@@ -284,6 +368,66 @@ class SearchModel {
       }
     }
     return broke;
+  }
+
+  /** Swaps in `next` each shared gate on the wall block `index` leaves by that it uses. */
+  swapShared(state: Int8Array, next: Int8Array, index: number, dir: Dir): void {
+    if (this.shared.length === 0) return;
+    const side = sideForDir(dir);
+    const turn = state[index * SLOTS + 3];
+    const across = side === 'top' || side === 'bottom';
+    const offsets = across ? this.xTurns[index][turn] : this.yTurns[index][turn];
+    const base = across ? state[index * SLOTS] : state[index * SLOTS + 1];
+    this.shared.forEach((g, i) => {
+      if (g.side !== side) return;
+      for (let o = 0; o < offsets.length; o++) {
+        const lane = base + offsets[o];
+        if (lane >= g.start && lane < g.start + g.length) {
+          next[this.sharedBase + i] ^= 1;
+          return;
+        }
+      }
+    });
+  }
+
+  /**
+   * Turns block `index` in `next` if it rests on a turntable and the cells it
+   * would turn into are open in `grid` (filled from `next`). Mirrors turnOnTable.
+   */
+  turnInPlace(next: Int8Array, grid: Uint8Array, index: number): boolean {
+    // A single cell turns onto itself; anything bigger can shift, even a square.
+    if (this.tables.length === 0 || this.turns[index][0].length < 4) return false;
+    const px = next[index * SLOTS];
+    const py = next[index * SLOTS + 1];
+    const turn = next[index * SLOTS + 3];
+    const shape = this.turns[index][turn];
+    let pivot = -1;
+    for (let t = 0; t < this.tables.length && pivot < 0; t++) {
+      for (let s = 0; s < shape.length; s += 2) {
+        if ((py + shape[s + 1]) * this.width + px + shape[s] === this.tables[t]) {
+          pivot = this.tables[t];
+          break;
+        }
+      }
+    }
+    if (pivot < 0) return false;
+    const tx = pivot % this.width;
+    const ty = Math.floor(pivot / this.width);
+    let minX = Infinity;
+    let minY = Infinity;
+    for (let s = 0; s < shape.length; s += 2) {
+      const nx = tx - (py + shape[s + 1] - ty);
+      const ny = ty + (px + shape[s] - tx);
+      if (nx < 0 || ny < 0 || nx >= this.width || ny >= this.height) return false;
+      const occupant = grid[ny * this.width + nx];
+      if (occupant !== 0 && occupant !== index + 1) return false;
+      if (nx < minX) minX = nx;
+      if (ny < minY) minY = ny;
+    }
+    next[index * SLOTS] = minX;
+    next[index * SLOTS + 1] = minY;
+    next[index * SLOTS + 3] = (turn + 1) % this.turns[index].length;
+    return true;
   }
 
   /** The block's colour after one more step: the pool under the leading cell, if any. */
@@ -311,7 +455,7 @@ class SearchModel {
     if (!this.hasPools) return color;
     const vec = DIR_VECTORS[dir];
     for (let step = 1; step <= distance; step++) {
-      color = this.glazeStep(state[index * SLOTS], state[index * SLOTS + 1], this.shapes[index], vec, step, color);
+      color = this.glazeStep(state[index * SLOTS], state[index * SLOTS + 1], this.shapeOf(state, index), vec, step, color);
     }
     return color;
   }
@@ -321,11 +465,12 @@ class SearchModel {
     const px = state[index * SLOTS];
     const py = state[index * SLOTS + 1];
     const side = sideForDir(dir);
+    const turn = state[index * SLOTS + 3];
     if (side === 'top' || side === 'bottom') {
-      const lane = px + Math.min(...this.xOffsets[index]);
+      const lane = px + Math.min(...this.xTurns[index][turn]);
       return [lane, side === 'top' ? 0 : this.height - 1];
     }
-    const lane = py + Math.min(...this.yOffsets[index]);
+    const lane = py + Math.min(...this.yTurns[index][turn]);
     return [side === 'left' ? 0 : this.width - 1, lane];
   }
 
@@ -360,7 +505,7 @@ class SearchModel {
     if (!this.hasKilns || !(state[index * SLOTS + 2] & RAW_FLAG)) return false;
     const px = state[index * SLOTS];
     const py = state[index * SLOTS + 1];
-    const shape = this.shapes[index];
+    const shape = this.shapeOf(state, index);
     const vec = DIR_VECTORS[dir];
     for (let step = 1; step <= distance; step++) {
       for (let s = 0; s < shape.length; s += 2) {
@@ -432,6 +577,7 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
   }
 
   const grid = new Uint8Array(model.width * model.height);
+  const turnGrid = new Uint8Array(model.width * model.height);
   const states: Int8Array[] = [start];
   const parents: number[] = [-1];
   const viaBlock: number[] = [-1];
@@ -457,16 +603,19 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
 
     // Forced-exit pruning: one available exit replaces the whole move list.
     // Not sound when a block could be re-glazed to open a kiln door first,
-    // nor for a nested pot, whose small pot lands in a doorway.
+    // nor for a nested pot, whose small pot lands in a doorway, nor for a
+    // paired block, which drags its partner. Shared gates swap on every exit
+    // and turntables can turn a block once space frees up, so neither may
+    // be forced past either.
     let forced: { index: number; dir: Dir; distance: number } | null = null;
-    const canForce = !(model.hasPools && model.hasDoors);
+    const canForce = !(model.hasPools && model.hasDoors) && model.shared.length === 0 && model.tables.length === 0;
     outer: for (let i = 0; i < model.count && !forced && canForce; i++) {
-      if (state[i * SLOTS] === EXITED || model.child[i] >= 0) continue;
+      if (state[i * SLOTS] === EXITED || model.child[i] >= 0 || model.livePartner(state, i) >= 0) continue;
       for (const dir of ALL_DIRS) {
-        const reach = model.slide(state, grid, i, dir);
+        const reach = model.slide(state, grid, i, dir, -1);
         // An exit that caves in a crack can close a lane another block
         // needs, so it is not free and must not be forced.
-        if (reach.exits && !model.breakCracks(state, null, i, dir, reach.distance, true)) {
+        if (reach.exits && !model.breakCracks(state, null, [{ index: i, exits: true }], dir, reach.distance)) {
           forced = { index: i, dir, distance: reach.distance };
           break outer;
         }
@@ -475,24 +624,42 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
 
     const expand = (index: number, dir: Dir, distance: number, exits: boolean): number | null => {
       const next = Int8Array.from(state);
-      model.breakCracks(state, next, index, dir, distance, exits);
-      const glazed = model.glazeAfter(state, index, dir, distance) << 1;
-      if (exits) {
-        next[index * SLOTS] = EXITED;
-        next[index * SLOTS + 1] = 0;
-        next[index * SLOTS + 2] = glazed;
-        const child = model.child[index];
-        if (child >= 0) {
-          const [dx, dy] = model.doorway(state, index, dir);
-          next[child * SLOTS] = dx;
-          next[child * SLOTS + 1] = dy;
+      const movers = [{ index, exits }];
+      const p = model.livePartner(state, index);
+      if (p >= 0) {
+        const theirs = model.slide(state, grid, p, dir, index);
+        movers.push({ index: p, exits: theirs.exits && distance === theirs.distance });
+      }
+      model.breakCracks(state, next, movers, dir, distance);
+      for (const m of movers) {
+        const i = m.index;
+        const glazed = model.glazeAfter(state, i, dir, distance) << 1;
+        if (m.exits) {
+          model.swapShared(state, next, i, dir);
+          next[i * SLOTS] = EXITED;
+          next[i * SLOTS + 1] = 0;
+          next[i * SLOTS + 2] = glazed;
+          next[i * SLOTS + 3] = 0;
+          const child = model.child[i];
+          if (child >= 0) {
+            const [dx, dy] = model.doorway(state, i, dir);
+            next[child * SLOTS] = dx;
+            next[child * SLOTS + 1] = dy;
+          }
+        } else {
+          const vec = DIR_VECTORS[dir];
+          next[i * SLOTS + 2] = (state[i * SLOTS + 2] & RAW_FLAG) | glazed;
+          if (model.firesOn(state, i, dir, distance)) next[i * SLOTS + 2] &= ~RAW_FLAG;
+          next[i * SLOTS] = state[i * SLOTS] + vec.x * distance;
+          next[i * SLOTS + 1] = state[i * SLOTS + 1] + vec.y * distance;
         }
-      } else {
-        const vec = DIR_VECTORS[dir];
-        next[index * SLOTS + 2] = (state[index * SLOTS + 2] & RAW_FLAG) | glazed;
-        if (model.firesOn(state, index, dir, distance)) next[index * SLOTS + 2] &= ~RAW_FLAG;
-        next[index * SLOTS] = state[index * SLOTS] + vec.x * distance;
-        next[index * SLOTS + 1] = state[index * SLOTS + 1] + vec.y * distance;
+      }
+      if (model.tables.length > 0) {
+        for (const m of movers) {
+          if (m.exits) continue;
+          model.fillGrid(next, turnGrid);
+          model.turnInPlace(next, turnGrid, m.index);
+        }
       }
       const key = keyOf(next);
       if (visited.has(key)) return null;
@@ -522,7 +689,7 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
     for (let i = 0; i < model.count; i++) {
       if (state[i * SLOTS] === EXITED) continue;
       for (const dir of ALL_DIRS) {
-        const reach = model.slide(state, grid, i, dir);
+        const reach = model.reach(state, grid, i, dir);
         for (let d = 1; d <= reach.distance; d++) {
           const exits = reach.exits && d === reach.distance;
           const node = expand(i, dir, d, exits);

@@ -47,6 +47,11 @@ export interface Block {
   inner?: number;
   /** Set on a small pot that came out of a nested pot: that pot's id. */
   fromId?: number;
+  /**
+   * A paired block: its partner's id. Moving either slides both the same
+   * way and the same distance, until one of them has left the board.
+   */
+  pair?: number;
 }
 
 /** A glaze pool: a block sliding over or onto it takes its colour. */
@@ -100,6 +105,13 @@ export interface Gate {
    * colour has left the board.
    */
   key?: number;
+  /**
+   * A shared gate: its second colour. It starts taking `color`, and each
+   * block that leaves through it swaps it to the other colour.
+   */
+  alt?: number;
+  /** A shared gate currently taking `alt`. */
+  flipped?: boolean;
 }
 
 export interface Level {
@@ -121,6 +133,8 @@ export interface Level {
   cracks?: Crack[];
   /** Glaze pools: floor cells that re-glaze a block passing over them. */
   pools?: Pool[];
+  /** Turntables: a block that ends a move on one turns a quarter turn clockwise. */
+  turntables?: Cell[];
   /** Length of the shortest solution, proven by the solver at build time. */
   minMoves: number;
   /**
@@ -153,6 +167,7 @@ export function cloneLevel(level: Level): Level {
     tracks: level.tracks?.map((c) => ({ ...c })),
     cracks: level.cracks?.map((c) => ({ ...c })),
     pools: level.pools?.map((c) => ({ ...c })),
+    turntables: level.turntables?.map((c) => ({ ...c })),
     solution: level.solution?.map((m) => ({ ...m })),
   };
 }
@@ -166,6 +181,26 @@ export function innerIdFor(level: Level, parentId: number): number {
   const base = level.blocks.filter((b) => b.fromId === undefined);
   const parents = base.filter((b) => b.inner !== undefined);
   return Math.max(...base.map((b) => b.id)) + 1 + parents.findIndex((b) => b.id === parentId);
+}
+
+/** The colour a gate takes right now (a shared gate swaps after each exit). */
+export function gateColour(gate: Gate): number {
+  return gate.flipped && gate.alt !== undefined ? gate.alt : gate.color;
+}
+
+/**
+ * A shape turned a quarter turn clockwise about `pivot` (absolute cells in,
+ * absolute cells out), in the same cell order. Board and solver share it.
+ */
+export function turnCells(cells: Cell[], pivot: Cell): Cell[] {
+  return cells.map((c) => ({ x: pivot.x - (c.y - pivot.y), y: pivot.y + (c.x - pivot.x) }));
+}
+
+/** Splits absolute cells into a normalised shape and its origin. */
+export function normalise(cells: Cell[]): { shape: Cell[]; pos: Cell } {
+  const x = Math.min(...cells.map((c) => c.x));
+  const y = Math.min(...cells.map((c) => c.y));
+  return { pos: { x, y }, shape: cells.map((c) => ({ x: c.x - x, y: c.y - y })) };
 }
 
 /** Absolute grid cells currently occupied by a block. */

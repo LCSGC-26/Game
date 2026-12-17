@@ -8,14 +8,16 @@
  * the player chooses to leave.
  */
 
-import { applyMove, encodeState, isSolved, maxSlide, remainingBlocks } from '../engine/board.ts';
+import { applyMove, encodeState, isSolved, maxSlide, remainingBlocks, turnOnTable } from '../engine/board.ts';
 import { solve } from '../engine/solver.ts';
 import { cloneLevel, type Cell, type Dir, type Level, type Move, blockCells } from '../engine/types.ts';
 
 interface Snapshot {
-  positions: Array<{ id: number; x: number; y: number; exited: boolean; raw: boolean; color: number }>;
+  positions: Array<{ id: number; x: number; y: number; exited: boolean; raw: boolean; color: number; shape: Cell[] }>;
   /** Which cracked tiles had caved in. */
   broken: boolean[];
+  /** Which shared gates had swapped colour. */
+  flipped: boolean[];
   moves: number;
 }
 
@@ -30,6 +32,8 @@ export class Session {
   level: Level;
   moves = 0;
   private history: Snapshot[] = [];
+  /** The block the current gesture is moving. */
+  private dragged: number | null = null;
 
   constructor(source: Level) {
     this.source = cloneLevel(source);
@@ -46,8 +50,10 @@ export class Session {
         exited: b.exited,
         raw: b.raw === true,
         color: b.color,
+        shape: b.shape,
       })),
       broken: (this.level.cracks ?? []).map((c) => c.broken === true),
+      flipped: this.level.gates.map((g) => g.flipped === true),
     };
   }
 
@@ -62,7 +68,11 @@ export class Session {
       block.exited = saved.exited;
       block.raw = saved.raw || undefined;
       block.color = saved.color;
+      block.shape = saved.shape;
     }
+    this.level.gates.forEach((g, i) => {
+      g.flipped = snapshot.flipped[i] || undefined;
+    });
     (this.level.cracks ?? []).forEach((c, i) => {
       c.broken = snapshot.broken[i] || undefined;
     });
@@ -87,6 +97,7 @@ export class Session {
   /** Records the position a drag started from, so one gesture is one move. */
   beginGesture(): void {
     this.history.push(this.snapshot());
+    this.dragged = null;
   }
 
   /**
@@ -103,7 +114,10 @@ export class Session {
       const away = Math.abs(block.pos.x + v[0] * distance - start.x) + Math.abs(block.pos.y + v[1] * distance - start.y);
       if (away > 1) return false;
     }
-    return applyMove(this.level, { blockId, dir, distance }).ok;
+    // A turntable turns a block once, when the whole gesture is over.
+    const ok = applyMove(this.level, { blockId, dir, distance }, { turn: false }).ok;
+    if (ok) this.dragged = blockId;
+    return ok;
   }
 
   /**
@@ -113,6 +127,14 @@ export class Session {
   endGesture(): boolean {
     const previous = this.history[this.history.length - 1];
     if (!previous) return false;
+
+    if (this.dragged !== null) {
+      const block = this.level.blocks.find((b) => b.id === this.dragged);
+      const partner = block && this.level.blocks.find((b) => b.id === block.pair);
+      if (block && !block.exited) turnOnTable(this.level, block);
+      if (partner && !partner.exited) turnOnTable(this.level, partner);
+      this.dragged = null;
+    }
 
     const unchanged = previous.positions.every((saved) => {
       const block = this.level.blocks.find((b) => b.id === saved.id);

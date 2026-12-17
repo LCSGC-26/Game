@@ -21,6 +21,9 @@ import {
   entryAllowed,
   innerIdFor,
   type Track,
+  gateColour,
+  normalise,
+  turnCells,
 } from './types.ts';
 
 export interface SlideResult {
@@ -56,7 +59,7 @@ export function gateIsOpen(level: Level, gate: { key?: number }): boolean {
 export function gateCoversLane(level: Level, side: Side, lane: number, color: number): boolean {
   return level.gates.some(
     (g) =>
-      g.side === side && g.color === color && lane >= g.start && lane < g.start + g.length && gateIsOpen(level, g),
+      g.side === side && gateColour(g) === color && lane >= g.start && lane < g.start + g.length && gateIsOpen(level, g),
   );
 }
 
@@ -141,11 +144,29 @@ function inBounds(level: Level, c: Cell): boolean {
   return c.x >= 0 && c.y >= 0 && c.x < level.width && c.y < level.height;
 }
 
+/** A paired block's partner, while both are still on the board. */
+export function partnerOf(level: Level, block: Block): Block | undefined {
+  if (block.pair === undefined || block.exited) return undefined;
+  const partner = level.blocks.find((b) => b.id === block.pair);
+  return partner && !partner.exited ? partner : undefined;
+}
+
 /**
  * How far a block can slide in one direction, and whether that slide takes
- * it off the board.
+ * it off the board. A paired block and its partner travel together, so the
+ * pair goes as far as the shorter of their two slides.
  */
 export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
+  const partner = partnerOf(level, block);
+  if (!partner) return soloSlide(level, block, dir, -1);
+  const own = soloSlide(level, block, dir, partner.id);
+  const theirs = soloSlide(level, partner, dir, block.id);
+  if (own.distance <= theirs.distance) return own;
+  return { distance: theirs.distance, exits: false };
+}
+
+/** One block's slide, treating block `ignore` (its moving partner) as empty floor. */
+function soloSlide(level: Level, block: Block, dir: Dir, ignore: number): SlideResult {
   if (block.exited || block.kind === 'crate') return { distance: 0, exits: false };
 
   const occupancy = buildOccupancy(level);
@@ -170,7 +191,7 @@ export function maxSlide(level: Level, block: Block, dir: Dir): SlideResult {
         continue;
       }
       const occupant = occupancy[next.y * level.width + next.x];
-      if ((occupant !== -1 && occupant !== block.id) || caved.has(next.y * level.width + next.x)) {
+      if ((occupant !== -1 && occupant !== block.id && occupant !== ignore) || caved.has(next.y * level.width + next.x)) {
         blocked = true;
         break;
       }
@@ -222,22 +243,46 @@ export interface AppliedMove {
   exited: boolean;
 }
 
+export interface MoveOptions {
+  /**
+   * Whether a block that ends the move on a turntable turns. A drag walks a
+   * block one cell at a time, so the session turns it once, when the
+   * gesture ends; the solver and replays turn it at the end of each move.
+   */
+  turn?: boolean;
+}
+
 /**
  * Applies a move in place. Returns ok=false and changes nothing when the
- * move is not legal, so an illegal drag can never corrupt the board.
+ * move is not legal, so an illegal drag can never corrupt the board. A
+ * paired block takes its partner with it.
  */
-export function applyMove(level: Level, move: Move): AppliedMove {
+export function applyMove(level: Level, move: Move, options: MoveOptions = {}): AppliedMove {
   const block = findBlock(level, move.blockId);
   if (!block || block.exited || move.distance <= 0) return { ok: false, exited: false };
 
   const reach = maxSlide(level, block, move.dir);
   if (move.distance > reach.distance) return { ok: false, exited: false };
 
-  const exits = reach.exits && move.distance === reach.distance;
+  const partner = partnerOf(level, block);
+  const movers: Array<{ b: Block; exits: boolean }> = [{ b: block, exits: reach.exits && move.distance === reach.distance }];
+  if (partner) {
+    const theirs = soloSlide(level, partner, move.dir, block.id);
+    movers.push({ b: partner, exits: theirs.exits && move.distance === theirs.distance });
+  }
   const vec = DIR_VECTORS[move.dir];
-  breakCracks(level, block, vec, move.distance, exits);
-  const glazed = glazeAfter(level, block, vec, move.distance);
+  breakCracks(level, movers, vec, move.distance);
+  for (const m of movers) slideOne(level, m.b, move.dir, move.distance, m.exits);
+  if (options.turn !== false) for (const m of movers) if (!m.exits) turnOnTable(level, m.b);
+  return { ok: true, exited: movers[0].exits };
+}
+
+/** Moves one block, which is known to be free to go `distance` cells. */
+function slideOne(level: Level, block: Block, dir: Dir, distance: number, exits: boolean): void {
+  const vec = DIR_VECTORS[dir];
+  const glazed = glazeAfter(level, block, vec, distance);
   if (exits) {
+    swapSharedGates(level, block, dir);
     block.color = glazed;
     block.exited = true;
     if (block.inner !== undefined) {
@@ -247,18 +292,18 @@ export function applyMove(level: Level, move: Move): AppliedMove {
         color: block.inner,
         kind: 'block',
         shape: [{ x: 0, y: 0 }],
-        pos: doorwayCell(level, block, move.dir),
+        pos: doorwayCell(level, block, dir),
         exited: false,
         fromId: block.id,
       });
     }
-    return { ok: true, exited: true };
+    return;
   }
 
   if (block.raw && level.kilns?.length) {
     // Raw clay fires on any kiln tile it passes over or stops on.
     const kilns = cellSet(level, level.kilns);
-    for (let step = 1; step <= move.distance && block.raw; step++) {
+    for (let step = 1; step <= distance && block.raw; step++) {
       for (const c of block.shape) {
         const x = block.pos.x + c.x + vec.x * step;
         const y = block.pos.y + c.y + vec.y * step;
@@ -270,8 +315,54 @@ export function applyMove(level: Level, move: Move): AppliedMove {
     }
   }
   block.color = glazed;
-  block.pos = { x: block.pos.x + vec.x * move.distance, y: block.pos.y + vec.y * move.distance };
-  return { ok: true, exited: false };
+  block.pos = { x: block.pos.x + vec.x * distance, y: block.pos.y + vec.y * distance };
+}
+
+/**
+ * Each shared gate a block leaves through swaps to its other colour: every
+ * shared gate on that wall covering a lane the block uses.
+ */
+function swapSharedGates(level: Level, block: Block, dir: Dir): void {
+  const side = sideForDir(dir);
+  const lanes = new Set(blockCells(block).map((c) => laneOf(c, side)));
+  for (const g of level.gates) {
+    if (g.alt === undefined || g.side !== side) continue;
+    let used = false;
+    for (let lane = g.start; lane < g.start + g.length; lane++) if (lanes.has(lane)) used = true;
+    if (used) g.flipped = !g.flipped || undefined;
+  }
+}
+
+/**
+ * The turntable a block ends on, if any: the first one in the level's list
+ * that it covers.
+ */
+export function tableUnder(level: Level, block: Block): Cell | undefined {
+  if (!level.turntables?.length || block.exited) return undefined;
+  const cells = blockCells(block);
+  return level.turntables.find((t) => cells.some((c) => c.x === t.x && c.y === t.y));
+}
+
+/**
+ * A block resting on a turntable turns a quarter turn clockwise about it,
+ * when every cell it would turn into is open floor. Otherwise it stays as it
+ * is. Returns whether it turned.
+ */
+export function turnOnTable(level: Level, block: Block): boolean {
+  const table = tableUnder(level, block);
+  if (!table || block.shape.length < 2) return false;
+  const turned = turnCells(blockCells(block), table);
+  const occupancy = buildOccupancy(level);
+  const caved = new Set((level.cracks ?? []).filter((c) => c.broken).map((c) => c.y * level.width + c.x));
+  for (const c of turned) {
+    if (!inBounds(level, c)) return false;
+    const i = c.y * level.width + c.x;
+    if ((occupancy[i] !== -1 && occupancy[i] !== block.id) || caved.has(i)) return false;
+  }
+  const { shape, pos } = normalise(turned);
+  block.shape = shape;
+  block.pos = pos;
+  return true;
 }
 
 /**
@@ -279,20 +370,23 @@ export function applyMove(level: Level, move: Move): AppliedMove {
  * crack the block covered before or during the move, and does not cover
  * at the end of it (a block leaving the board covers nothing).
  */
-function breakCracks(level: Level, block: Block, vec: Cell, distance: number, exits: boolean): void {
+function breakCracks(level: Level, movers: Array<{ b: Block; exits: boolean }>, vec: Cell, distance: number): void {
   if (!level.cracks?.some((c) => !c.broken)) return;
-  const at = (step: number): Set<number> => {
-    const cells = new Set<number>();
+  const at = (block: Block, step: number, into: Set<number>): void => {
     for (const c of block.shape) {
       const x = block.pos.x + c.x + vec.x * step;
       const y = block.pos.y + c.y + vec.y * step;
-      if (x >= 0 && y >= 0 && x < level.width && y < level.height) cells.add(y * level.width + x);
+      if (x >= 0 && y >= 0 && x < level.width && y < level.height) into.add(y * level.width + x);
     }
-    return cells;
   };
+  // A pair moves as one: a crack one of them leaves but the other ends on
+  // still holds.
   const covered = new Set<number>();
-  for (let step = 0; step <= distance; step++) for (const i of at(step)) covered.add(i);
-  const end = exits ? new Set<number>() : at(distance);
+  const end = new Set<number>();
+  for (const { b, exits } of movers) {
+    for (let step = 0; step <= distance; step++) at(b, step, covered);
+    if (!exits) at(b, distance, end);
+  }
   for (const c of level.cracks) {
     const i = c.y * level.width + c.x;
     if (!c.broken && covered.has(i) && !end.has(i)) c.broken = true;
@@ -328,7 +422,9 @@ export function encodeState(level: Level): string {
   for (const b of level.blocks) {
     if (b.kind === 'crate') continue;
     key += b.exited ? `x${b.color}|` : `${b.pos.x},${b.pos.y}${b.raw ? 'r' : ''}c${b.color}|`;
+    if (level.turntables?.length && !b.exited) key += b.shape.map((c) => `${c.x}${c.y}`).sort().join('') + '|';
   }
   for (const c of level.cracks ?? []) key += c.broken ? '#' : '.';
+  for (const g of level.gates) if (g.alt !== undefined) key += g.flipped ? 'f' : 'o';
   return key;
 }
