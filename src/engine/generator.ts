@@ -691,8 +691,10 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
     level.pools = cells.map((c) => ({ x: c.x, y: c.y, color: rng.pick(gateColours) }));
   }
   if (obstacles.nested > 0) {
+    // Small boards often have only one long block to spare, so place as
+    // many pots as fit, but always at least one.
     const pots = playable.filter((b) => !b.raw && !b.heavy && b.shape.length >= 2).slice(0, obstacles.nested);
-    if (pots.length < obstacles.nested) return false;
+    if (pots.length === 0) return false;
     for (const b of pots) {
       const others = gateColours.filter((c) => c !== b.color);
       if (others.length === 0) return false;

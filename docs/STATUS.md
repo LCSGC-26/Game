@@ -15,8 +15,8 @@ Nothing here is on Play yet, so any level above 200 may still change.
 | 12 | 221-240 | Rice Terraces | Rail tracks | Built 15 Dec |
 | 13 | 241-260 | Fern Gully | Cracked tiles | Built 16 Dec |
 | 14 | 261-280 | Old Mill | Heavy blocks | Built 16 Dec |
-| 15 | 281-300 | Coral Reef | Glaze pools | To do |
-| 16 | 301-320 | Red Centre | Nested pots | To do |
+| 15 | 281-300 | Coral Reef | Glaze pools | Built 17 Dec |
+| 16 | 301-320 | Red Centre | Nested pots | Built 17 Dec |
 | 17 | 321-340 | Clocktower | Paired blocks | To do |
 | 18 | 341-360 | Aurora Fjord | Turntables | To do |
 | 19 | 361-380 | Starlit Observatory | Shared gates | To do |
@@ -36,7 +36,17 @@ earlier one (`RETURNING`) on even levels. The generator rejects a level where
 lifting the chapter's own obstacle does not shorten the par
 (`headlineBites`). Each new pair of chapters adds one setup move to the band
 in `profileForLevel()` (levels 241 and up: warm [5,15], hot [5,16], white
-[6,17]).
+[6,17]; levels 281 and up: warm [5,16], hot [5,17], white [6,18]).
+
+Chapters 15 and 16 (17 Dec): a glaze pool re-glazes any block that slides
+over it (the last pool crossed wins, and the exit checks the new colour). A
+nested pot leaves a 1x1 small pot of its inner colour at the doorway when it
+leaves. The solver keeps each block's colour in its state, so these levels
+search more states; a full 281-320 build took about 50 minutes. From 15 on,
+`returningFor()` also brings back cracks, heavy blocks and pools. The
+generator places as many nested pots as fit (at least one), because small
+boards often have only one long block to spare. Outliers worth a look before
+release: warm 295 (par 22) and warm 284 (par 5).
 
 ## 1.3.6 (16 December 2026): new ad placements, sent for production review at 100%
 
