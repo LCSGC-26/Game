@@ -31,7 +31,7 @@ npm run typecheck  # strict TypeScript, no emit
 npm run build      # typecheck + production bundle into dist/
 ```
 
-The production bundle is about **31 kB gzipped** plus a 33 kB font, including all 200 levels.
+The production bundle is about **31 kB gzipped** plus a 33 kB font, including all 400 levels.
 
 ## How it fits together
 
@@ -78,7 +78,7 @@ npm run levels -- 200   # writes src/game/levels.json
 Each board is generated, solved, and then its solution is **replayed** to
 confirm it wins. The script refuses to write a pack if any level fails, so an
 unsolvable level cannot reach the repository. Expect roughly five minutes for
-200 levels; the cost is paid once at build time rather than on a phone.
+400 levels; the cost is paid once at build time rather than on a phone.
 
 ## Publishing to Google Play
 

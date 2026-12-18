@@ -17,7 +17,7 @@ Glazeway.*
 ## Short description (80 characters max)
 
 ```
-Slide colour blocks out through matching gates. 200 levels and a daily puzzle.
+Slide colour blocks out through matching gates. 400 levels and a daily puzzle.
 ```
 *78 characters. It says what the game is, then gives two reasons to pick it
 that the feature graphic does not already say (Google recommends the two do
@@ -62,9 +62,9 @@ SOMETHING NEW EVERY DAY
 
 The Daily Kiln is a fresh puzzle each day, the same for everyone, with streak badges from 7 days all the way past a year. Open the kiln once a day for a gift, and on day 7 a new friend moves into the village. The Potter's Ledger has 39 goals that pay coins, and every chapter you finish fires a pot for your shelf, glazed gold if you match par on every level.
 
-200 SOLVER-CHECKED LEVELS
+400 SOLVER-CHECKED LEVELS
 
-The difficulty curve climbs and then deliberately levels off. Later puzzles stay hard, but they never tip over into the unbeatable walls that make people delete this kind of game.
+Twenty chapters, each with its own map. From chapter 11 every chapter adds a new twist with its own tip card: one-way chutes, rails, cracked tiles, heavy stones, glaze pools, nested pots, paired blocks, turntables and shared gates, and the last chapter mixes them all. The difficulty climbs gently and deliberately levels off. Later puzzles stay hard, but they never tip over into the unbeatable walls that make people delete this kind of game.
 
 PLAYS ANYWHERE, EVEN OFFLINE
 
@@ -87,7 +87,7 @@ broke mid-sentence on phones.*
 Added 7 December 2026 so US players, who search "color", see American
 spelling. It is the listing above with every "colour" changed to "color":
 app name `Glazeway: Color Block Puzzle` (28), short description `Slide color
-blocks out through matching gates. 200 levels and a daily puzzle.` (77).
+blocks out through matching gates. 400 levels and a daily puzzle.` (77).
 Graphics fall back to the default (en-AU) ones. **Update it whenever the
 en-AU text changes.**
 
@@ -101,6 +101,19 @@ would block listing edits in the meantime.
 ---
 
 ## Release notes (500 characters max)
+
+1.4.0:
+
+```
+200 new levels: Glazeway now has 400, across ten new chapters from the
+Potters' Harbour to the Lantern Kiln. Each new chapter adds a twist, with
+a tip card the first time you meet it: one-way chutes, rails, cracked
+tiles, heavy stones, glaze pools, nested pots, paired blocks, turntables
+and shared gates. The last chapter mixes them all. Every level is still
+checked by a solver, so none are impossible.
+```
+
+The en-US notes use the same text: it has no Australian-only spellings.
 
 1.3.5:
 

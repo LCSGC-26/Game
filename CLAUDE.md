@@ -22,7 +22,7 @@ with Capacitor 8. Goal: publish on Google Play and earn ad revenue, at $0 cost.
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # rules, solver, all 200 shipped levels replayed
+npm test             # rules, solver, all 400 shipped levels replayed
 npm run typecheck
 npm run build        # typecheck + production bundle into dist/
 npx cap sync android # copy the web build into the Android project
