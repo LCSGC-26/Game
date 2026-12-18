@@ -3,7 +3,12 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
-## 1.4.0 in progress (from 15 December 2026): chapters 11 to 20
+## 1.4.0 (18 December 2026): chapters 11 to 20, sent for production review at 100%
+
+versionCode 14. Sent with both listings (en-AU and en-US) updated to "400
+levels" and the new full-description paragraph. Not checked on a phone: the
+phone was not reachable over wireless debugging; level 400 was checked in the
+browser preview. Watch Android vitals and reviews for the new obstacles.
 
 Ten new chapters, levels 201 to 400, built two at a time and released
 together as 1.4.0. Design: `docs/superpowers/specs/2026-12-15-chapters-11-20-design.md`.
