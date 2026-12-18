@@ -25,8 +25,12 @@ const CHAPTERS = [
   [14, 'old-mill', 'Old Mill'],
   [15, 'coral-reef', 'Coral Reef'],
   [16, 'red-centre', 'Red Centre'],
+  [17, 'clocktower', 'Clocktower'],
+  [18, 'aurora-fjord', 'Aurora Fjord'],
+  [19, 'observatory', 'Starlit Observatory'],
+  [20, 'lantern-kiln', 'The Lantern Kiln'],
 ];
-const LOCKED = { 8: ['#cdbfae', '#8f7a58'] };
+const LOCKED = { 8: ['#cdbfae', '#8f7a58'], 18: ['#b9c6d6', '#6f7f95'] };
 const DEFAULT_LOCKED = ['#d9c7a8', '#a8926e'];
 
 const files = readdirSync(SRC);

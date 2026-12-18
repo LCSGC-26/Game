@@ -19,7 +19,8 @@
 
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,7 +59,9 @@ function buildOne(id: number, heat: Heat): Level {
       heat,
       seedSalt: salt,
       strict: true,
-      maxAttempts: 50,
+      // Later chapters waste most tries before the solver (no room for a
+      // block at its gate), which is cheap, so they get more.
+      maxAttempts: id > 320 ? 150 : 50,
       maxStatesPerSolve: START_BUDGET,
       hintBudget: START_BUDGET,
       climb: CLIMB[heat],
@@ -98,7 +101,8 @@ if (process.argv[2] === '--worker') {
 }
 
 const count = Number(process.argv[2] ?? 200);
-const chunk = 10;
+// Small jobs, so an interrupted build loses little and the last jobs finish together.
+const chunk = 5;
 const jobs: Array<{ heat: Heat; from: number; to: number }> = [];
 const onlyArg = process.argv.indexOf('--only');
 const only = onlyArg > 0
@@ -131,7 +135,24 @@ const results = new Map<Heat, Level[]>(
 );
 let done = 0;
 
+// Each finished job is saved, so a build that is interrupted (a restart, a
+// closed terminal) picks up where it left off. The cache is keyed on the
+// engine and this script, so any rule change starts it afresh.
+const cacheDir = join(here, '.level-cache');
+mkdirSync(cacheDir, { recursive: true });
+const engineHash = createHash('sha1');
+for (const f of ['board.ts', 'solver.ts', 'generator.ts', 'types.ts', 'rng.ts']) engineHash.update(readFileSync(join(here, '..', 'src', 'engine', f)));
+engineHash.update(readFileSync(fileURLToPath(import.meta.url)));
+const cacheKey = engineHash.digest('hex').slice(0, 12);
+const cacheFile = (job: (typeof jobs)[number]): string => join(cacheDir, `${cacheKey}-${job.heat}-${job.from}-${job.to}.json`);
+
 function run(job: (typeof jobs)[number]): Promise<void> {
+  if (existsSync(cacheFile(job))) {
+    results.get(job.heat)!.push(...(JSON.parse(readFileSync(cacheFile(job), 'utf8')) as Level[]));
+    done++;
+    process.stdout.write(`  ${done}/${jobs.length} ${job.heat} ${job.from}-${job.to} (cached)\n`);
+    return Promise.resolve();
+  }
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--worker', job.heat, String(job.from), String(job.to)], {
       stdio: ['ignore', 'pipe', 'inherit'],
@@ -141,6 +162,7 @@ function run(job: (typeof jobs)[number]): Promise<void> {
     child.on('close', (code) => {
       if (code !== 0) return reject(new Error(`${job.heat} ${job.from}-${job.to} failed`));
       results.get(job.heat)!.push(...(JSON.parse(text) as Level[]));
+      writeFileSync(cacheFile(job), text);
       done++;
       process.stdout.write(`  ${done}/${jobs.length} ${job.heat} ${job.from}-${job.to} (${Math.round((Date.now() - started) / 1000)}s)\n`);
       resolve();

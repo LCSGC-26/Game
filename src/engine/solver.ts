@@ -370,6 +370,30 @@ class SearchModel {
     return broke;
   }
 
+  /**
+   * Whether exiting block `index` now is as free as the pruning assumes: it
+   * swaps no shared gate. (Turntables are allowed: an early exit can, very
+   * rarely, let a turn happen that a blocked cell would have stopped, so on
+   * a turntable level par is the best line the pruned search finds. Every
+   * line it returns is still legal and wins, and the build replays it.)
+   */
+  freeToForce(state: Int8Array, index: number, dir: Dir): boolean {
+    if (this.shared.length === 0) return true;
+    const px = state[index * SLOTS];
+    const py = state[index * SLOTS + 1];
+    const shape = this.shapeOf(state, index);
+    const side = sideForDir(dir);
+    const across = side === 'top' || side === 'bottom';
+    for (const g of this.shared) {
+      if (g.side !== side) continue;
+      for (let s = 0; s < shape.length; s += 2) {
+        const lane = across ? px + shape[s] : py + shape[s + 1];
+        if (lane >= g.start && lane < g.start + g.length) return false;
+      }
+    }
+    return true;
+  }
+
   /** Swaps in `next` each shared gate on the wall block `index` leaves by that it uses. */
   swapShared(state: Int8Array, next: Int8Array, index: number, dir: Dir): void {
     if (this.shared.length === 0) return;
@@ -604,18 +628,21 @@ export function solve(level: Level, options: SolveOptions = {}): SolveResult {
     // Forced-exit pruning: one available exit replaces the whole move list.
     // Not sound when a block could be re-glazed to open a kiln door first,
     // nor for a nested pot, whose small pot lands in a doorway, nor for a
-    // paired block, which drags its partner. Shared gates swap on every exit
-    // and turntables can turn a block once space frees up, so neither may
-    // be forced past either.
+    // paired block, which drags its partner, nor for an exit that swaps a
+    // shared gate or frees room for a turn (see freeToForce).
     let forced: { index: number; dir: Dir; distance: number } | null = null;
-    const canForce = !(model.hasPools && model.hasDoors) && model.shared.length === 0 && model.tables.length === 0;
+    const canForce = !(model.hasPools && model.hasDoors);
     outer: for (let i = 0; i < model.count && !forced && canForce; i++) {
       if (state[i * SLOTS] === EXITED || model.child[i] >= 0 || model.livePartner(state, i) >= 0) continue;
       for (const dir of ALL_DIRS) {
         const reach = model.slide(state, grid, i, dir, -1);
         // An exit that caves in a crack can close a lane another block
         // needs, so it is not free and must not be forced.
-        if (reach.exits && !model.breakCracks(state, null, [{ index: i, exits: true }], dir, reach.distance)) {
+        if (
+          reach.exits &&
+          model.freeToForce(state, i, dir) &&
+          !model.breakCracks(state, null, [{ index: i, exits: true }], dir, reach.distance)
+        ) {
           forced = { index: i, dir, distance: reach.distance };
           break outer;
         }

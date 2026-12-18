@@ -15,7 +15,7 @@
  */
 
 import { gateIsOpen } from '../engine/board.ts';
-import { blockCells, type Block, type Chute, type Crack, type Gate, type Level, type Pool, type Track } from '../engine/types.ts';
+import { blockCells, gateColour, type Block, type Chute, type Crack, type Gate, type Level, type Pool, type Track } from '../engine/types.ts';
 import type { GlazeId, RimId } from './cosmetics.ts';
 import type { Particles } from './particles.ts';
 import { drawRimLive, drawRimStatic, drawWinEffect, type WinFx } from './rim.ts';
@@ -472,7 +472,7 @@ function drawGates(
   const theme = options.theme;
 
   for (const gate of level.gates) {
-    const colour = blockColour(gate.color);
+    const colour = blockColour(gateColour(gate));
     const { horizontal, sx, sy, sw, sh, slotRadius } = gateGeometry(level, vp, gate);
     const slot = (): void =>
       roundRectPath(ctx, sx, sy, sw, sh, {
@@ -491,7 +491,29 @@ function drawGates(
     innerShadow(ctx, slot, wall * 0.45, wall * 0.12, 'rgba(0,0,0,0.7)');
 
     // The painted lip of the slot, seated below the frame's top face.
-    const { bx, by, bw, bh, barRadius } = gateGeometry(level, vp, gate);
+    const geo = gateGeometry(level, vp, gate);
+    let { bx, by, bw, bh } = geo;
+    const { barRadius } = geo;
+
+    if (gate.alt !== undefined) {
+      // A shared gate: a tab of the colour it swaps to next sits at the far
+      // end of the lip, cut off from it by a groove.
+      const next = blockColour(gate.flipped ? gate.color : gate.alt);
+      const tab = Math.max(bw, bh) * 0.26;
+      const groove = Math.max(1.5, wall * 0.12);
+      const tx = horizontal ? bx + bw - tab : bx;
+      const ty = horizontal ? by : by + bh - tab;
+      const tw = horizontal ? tab : bw;
+      const th = horizontal ? bh : tab;
+      ctx.fillStyle = shade(next, 0.3);
+      box(ctx, tx, ty, tw, th, barRadius);
+      ctx.fill();
+      ctx.fillStyle = next;
+      box(ctx, tx, ty, tw - (horizontal ? 0 : 1.5), th - (horizontal ? 1.5 : 0), barRadius);
+      ctx.fill();
+      if (horizontal) bw -= tab + groove;
+      else bh -= tab + groove;
+    }
 
     ctx.fillStyle = shade(colour, 0.3);
     box(ctx, bx, by, bw, bh, barRadius);
@@ -522,7 +544,7 @@ function drawGates(
     if (options.glyphs) {
       const gx = bx + bw / 2 + (horizontal ? spread : 0);
       const gy = by + bh / 2 + (horizontal ? 0 : spread);
-      drawGlyph(ctx, blockGlyph(gate.color), gx, gy, thickness * 0.72, shade(colour, 0.6));
+      drawGlyph(ctx, blockGlyph(gateColour(gate)), gx, gy, thickness * 0.72, shade(colour, 0.6));
     }
   }
 }
@@ -902,6 +924,7 @@ function drawBlock(
 
   if (block.heavy) drawHeavyStraps(ctx, block, vp, dx, dy, base, face);
   if (block.inner !== undefined) drawInnerPot(ctx, block, vp, dx, dy, base, options.glyphs);
+  if (block.pair !== undefined) drawPairLink(ctx, block, vp, dx, dy, base, pairMarks.get(block.id) ?? 1);
 
   if (highlighted) {
     const pulse = options.reduceMotion ? 1 : 0.55 + Math.sin(options.time * 5.5) * 0.45;
@@ -1408,6 +1431,111 @@ function drawPoolCell(ctx: CanvasRenderingContext2D, p: Pool, x0: number, y0: nu
   if (glyphs) drawGlyph(ctx, blockGlyph(p.color), cx, cy + cell * 0.05, cell * 0.26, withAlpha(shade(colour, 0.5), 0.8));
 }
 
+/** Which pair each paired block belongs to on the board being drawn: 1 or 2. */
+let pairMarks = new Map<number, number>();
+
+function markPairs(level: Level): void {
+  const marks = new Map<number, number>();
+  let next = 1;
+  for (const b of level.blocks) {
+    if (b.pair === undefined || marks.has(b.id)) continue;
+    marks.set(b.id, next);
+    marks.set(b.pair, next);
+    next++;
+  }
+  pairMarks = marks;
+}
+
+/**
+ * A paired block: two interlocked rings pressed into the top-left corner of
+ * its first cell, a carved groove with a lit lower edge. The second pair on
+ * a board carries a small stud beside its rings, so pairs never get mixed up.
+ */
+function drawPairLink(
+  ctx: CanvasRenderingContext2D,
+  block: Block,
+  vp: Viewport,
+  dx: number,
+  dy: number,
+  base: string,
+  mark: number,
+): void {
+  const { cell } = vp;
+  const c = block.shape[0];
+  const x0 = vp.originX + (block.pos.x + c.x) * cell + dx;
+  const y0 = vp.originY + (block.pos.y + c.y) * cell + dy;
+  const r = cell * 0.11;
+  const cy = y0 + cell * 0.27;
+  const ax = x0 + cell * 0.27;
+  const bx = ax + r * 1.25;
+  const rings = (ox: number, oy: number, colour: string): void => {
+    ctx.strokeStyle = colour;
+    ctx.beginPath();
+    ctx.arc(ax + ox, cy + oy, r, 0, Math.PI * 2);
+    ctx.moveTo(bx + ox + r, cy + oy);
+    ctx.arc(bx + ox, cy + oy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  };
+  ctx.lineWidth = Math.max(2, cell * 0.05);
+  // Pressed in: the light catches the lower edge of the groove.
+  rings(0, cell * 0.018, withAlpha(tint(base, 0.55), 0.8));
+  rings(0, 0, withAlpha(shade(base, 0.5), 0.95));
+  if (mark > 1) {
+    ctx.fillStyle = withAlpha(shade(base, 0.5), 0.95);
+    ctx.beginPath();
+    ctx.arc(bx + r * 2.2, cy, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * A turntable: a stone disc set into the floor in a round groove, with a
+ * clockwise arrow moulded into its face (a dark cut, lit along its lower edge).
+ */
+function drawTurntableCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number): void {
+  const cx = x0 + cell / 2;
+  const cy = y0 + cell / 2;
+  const ring = (r: number, dy: number, fill: string): void => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // The groove round the disc, then the disc itself, standing proud of it.
+  ring(cell * 0.44, 0, 'rgba(0,0,0,0.5)');
+  ring(cell * 0.39, cell * 0.025, 'rgba(0,0,0,0.35)');
+  ring(cell * 0.38, 0, 'rgba(255,255,255,0.3)');
+  ring(cell * 0.34, cell * 0.012, 'rgba(255,255,255,0.12)');
+  // Centre pin.
+  ring(cell * 0.06, 0, 'rgba(0,0,0,0.45)');
+  ring(cell * 0.035, -cell * 0.008, 'rgba(255,255,255,0.45)');
+  // The arrow: three quarters of a circle, clockwise, with a head.
+  const r = cell * 0.22;
+  const from = Math.PI * 0.85;
+  const to = Math.PI * 2.35;
+  const arrow = (oy: number, colour: string): void => {
+    ctx.strokeStyle = colour;
+    ctx.fillStyle = colour;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2.5, cell * 0.075);
+    ctx.beginPath();
+    ctx.arc(cx, cy + oy, r, from, to);
+    ctx.stroke();
+    const hx = cx + Math.cos(to) * r;
+    const hy = cy + oy + Math.sin(to) * r;
+    const tangent = to + Math.PI / 2;
+    const size = cell * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(hx + Math.cos(tangent) * size, hy + Math.sin(tangent) * size);
+    ctx.lineTo(hx + Math.cos(tangent + 2.4) * size, hy + Math.sin(tangent + 2.4) * size);
+    ctx.lineTo(hx + Math.cos(tangent - 2.4) * size, hy + Math.sin(tangent - 2.4) * size);
+    ctx.closePath();
+    ctx.fill();
+  };
+  arrow(cell * 0.022, 'rgba(255,255,255,0.45)');
+  arrow(0, 'rgba(0,0,0,0.7)');
+}
+
 /** Wet clay: a darker, glossy patch of slip on the floor. */
 function drawWetCell(ctx: CanvasRenderingContext2D, x0: number, y0: number, cell: number, variant: number): void {
   const mirror = variant % 2 === 1;
@@ -1464,6 +1592,9 @@ function drawFloorObstacles(ctx: CanvasRenderingContext2D, level: Level, vp: Vie
   }
   for (const c of level.cracks ?? []) {
     drawCrackCell(ctx, c, originX + c.x * cell, originY + c.y * cell, cell);
+  }
+  for (const t of level.turntables ?? []) {
+    drawTurntableCell(ctx, originX + t.x * cell, originY + t.y * cell, cell);
   }
 }
 
@@ -1612,7 +1743,20 @@ function drawDoors(
   return busy;
 }
 
-export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 'crack' | 'heavy' | 'pool' | 'nested';
+export type ObstacleIcon =
+  | 'pots'
+  | 'raw'
+  | 'wet'
+  | 'door'
+  | 'chute'
+  | 'rail'
+  | 'crack'
+  | 'heavy'
+  | 'pool'
+  | 'nested'
+  | 'pair'
+  | 'table'
+  | 'shared';
 
 /**
  * Paints a small picture of an obstacle into a canvas, with the same draw
@@ -1621,7 +1765,7 @@ export type ObstacleIcon = 'pots' | 'raw' | 'wet' | 'door' | 'chute' | 'rail' | 
 export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, theme: Theme, glyphs: boolean): void {
   const dpr = canvasScale();
   const cell = 52;
-  const cols = kind === 'raw' || kind === 'rail' || kind === 'crack' || kind === 'pool' || kind === 'nested' ? 2 : 1;
+  const cols = ['raw', 'rail', 'crack', 'pool', 'nested', 'pair'].includes(kind) ? 2 : 1;
   canvas.width = Math.round(cell * cols * dpr);
   canvas.height = Math.round(cell * dpr);
   canvas.style.width = `${cell * cols}px`;
@@ -1657,6 +1801,23 @@ export function drawObstacleIcon(canvas: HTMLCanvasElement, kind: ObstacleIcon, 
     drawBlock(ctx, piece({ color: 2 }), vp, options, 0, 0);
   } else if (kind === 'nested') {
     drawBlock(ctx, piece({ color: 4, inner: 1, shape: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }), vp, options, 0, 0);
+  } else if (kind === 'pair') {
+    drawBlock(ctx, piece({ color: 0, pair: 2 }), vp, options, 0, 0);
+    drawBlock(ctx, piece({ id: 2, color: 5, pair: 1, pos: { x: 1, y: 0 } }), vp, options, 0, 0);
+  } else if (kind === 'table') {
+    drawTurntableCell(ctx, 0, 0, cell);
+  } else if (kind === 'shared') {
+    ctx.fillStyle = theme.tray;
+    ctx.fillRect(0, 0, cell, cell);
+    ctx.fillStyle = theme.channel;
+    box(ctx, 0, cell * 0.3, cell, cell * 0.4, 4);
+    ctx.fill();
+    ctx.fillStyle = blockColour(0);
+    box(ctx, 3, cell * 0.34, cell * 0.6, cell * 0.32, 3);
+    ctx.fill();
+    ctx.fillStyle = blockColour(5);
+    box(ctx, cell * 0.68, cell * 0.34, cell * 0.32 - 3, cell * 0.32, 3);
+    ctx.fill();
   } else if (kind === 'heavy') {
     drawBlock(ctx, piece({ heavy: true, color: 3 }), vp, options, 0, 0);
   } else if (kind === 'chute') {
@@ -1713,7 +1874,7 @@ function staticLayerFor(
   dpr: number,
 ): CanvasImageSource {
   const { width, height } = ctx.canvas;
-  const key = [width, height, dpr, vp.cell, vp.wall, vp.originX, vp.originY, options.theme.id, options.glyphs, options.rim ?? '', (level.cracks ?? []).map((c) => (c.broken ? 1 : 0)).join('')].join('|');
+  const key = [width, height, dpr, vp.cell, vp.wall, vp.originX, vp.originY, options.theme.id, options.glyphs, options.rim ?? '', (level.cracks ?? []).map((c) => (c.broken ? 1 : 0)).join(''), level.gates.map((g) => (g.flipped ? 1 : 0)).join('')].join('|');
   if (staticLayer && staticLayer.level === level && staticLayer.key === key) {
     return staticLayer.bitmap ?? staticLayer.canvas;
   }
@@ -1761,6 +1922,7 @@ export function render(
 ): boolean {
   const now = performance.now();
   updateWatch(level, options.reduceMotion, now);
+  markPairs(level);
   let busy = false;
   const dpr = canvasScale();
   const cssWidth = ctx.canvas.width / dpr;
@@ -1789,14 +1951,16 @@ export function render(
 
   if (drawDoors(ctx, level, vp, options, now)) busy = true;
 
+  // A paired block's partner rides along with the drag.
+  const draggedBlock = dragged === undefined ? undefined : level.blocks.find((b) => b.id === dragged);
+  const rider = draggedBlock?.pair !== undefined ? level.blocks.find((b) => b.id === draggedBlock.pair && !b.exited) : undefined;
   for (const block of ordered) {
-    if (block.id === dragged) continue;
+    if (block.id === dragged || block === rider) continue;
     drawBlock(ctx, block, vp, options, 0, 0, glowOf(block));
   }
-  if (dragged !== undefined) {
-    const block = level.blocks.find((b) => b.id === dragged);
-    if (block && !block.exited) {
-      drawBlock(ctx, block, vp, options, options.drag!.offsetX, options.drag!.offsetY, glowOf(block));
+  if (draggedBlock && !draggedBlock.exited) {
+    for (const block of [rider, draggedBlock]) {
+      if (block) drawBlock(ctx, block, vp, options, options.drag!.offsetX, options.drag!.offsetY, glowOf(block));
     }
   }
 

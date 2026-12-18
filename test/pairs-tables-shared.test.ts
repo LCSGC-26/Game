@@ -5,6 +5,7 @@ import { applyMove, isSolved, maxSlide } from '../src/engine/board.ts';
 import { solve } from '../src/engine/solver.ts';
 import { Session } from '../src/game/session.ts';
 import { Rng } from '../src/engine/rng.ts';
+import { obstaclesFor } from '../src/engine/generator.ts';
 import { blockCells, cloneLevel, type Block, type Gate, type Level } from '../src/engine/types.ts';
 
 const one = [{ x: 0, y: 0 }];
@@ -200,5 +201,21 @@ describe('board and solver agree on random boards with every new rule', () => {
       assert.ok(isSolved(replay), `board ${n} ends solved`);
     }
     assert.ok(solved > 20, `enough boards were solvable (${solved})`);
+  });
+});
+
+describe('chapters 17 to 20 schedule', () => {
+  it('each chapter opens with its own obstacle alone', () => {
+    const only = (id: number) => Object.entries(obstaclesFor(id, 'warm')).filter(([, n]) => n > 0);
+    assert.deepEqual(only(321), [['pairs', 1]]);
+    assert.deepEqual(only(341), [['tables', 1]]);
+    assert.deepEqual(only(361), [['shared', 1]]);
+  });
+
+  it('the finale has two different obstacles on every level', () => {
+    for (let id = 381; id <= 400; id++) {
+      const kinds = Object.entries(obstaclesFor(id, 'warm')).filter(([, n]) => n > 0);
+      assert.equal(kinds.length, 2, `level ${id}`);
+    }
   });
 });

@@ -7,3 +7,4 @@ dist/
 keystore.properties
 *.jks
 *.keystore
+scripts/.level-cache/

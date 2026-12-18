@@ -17,10 +17,10 @@ Nothing here is on Play yet, so any level above 200 may still change.
 | 14 | 261-280 | Old Mill | Heavy blocks | Built 16 Dec |
 | 15 | 281-300 | Coral Reef | Glaze pools | Built 17 Dec |
 | 16 | 301-320 | Red Centre | Nested pots | Built 17 Dec |
-| 17 | 321-340 | Clocktower | Paired blocks | To do |
-| 18 | 341-360 | Aurora Fjord | Turntables | To do |
-| 19 | 361-380 | Starlit Observatory | Shared gates | To do |
-| 20 | 381-400 | The Lantern Kiln | All mixed | To do |
+| 17 | 321-340 | Clocktower | Paired blocks | Built 18 Dec |
+| 18 | 341-360 | Aurora Fjord | Turntables | Built 18 Dec |
+| 19 | 361-380 | Starlit Observatory | Shared gates | Built 18 Dec |
+| 20 | 381-400 | The Lantern Kiln | All mixed | Built 18 Dec |
 
 How to add a pair: engine rule in `board.ts` and the solver, schedule in
 `laterObstacles()` in `generator.ts`, art and tip card, a config in
@@ -47,6 +47,19 @@ search more states; a full 281-320 build took about 50 minutes. From 15 on,
 generator places as many nested pots as fit (at least one), because small
 boards often have only one long block to spare. Outliers worth a look before
 release: warm 295 (par 22) and warm 284 (par 5).
+
+Chapters 17 to 20 (18 Dec): paired blocks move together (the same direction
+and distance, limited by the shorter slide; the link breaks once one exits).
+A block that stops covering a turntable turns a quarter turn clockwise about
+that cell if the turned cells are free; 1x1 blocks never turn, and during a
+drag the turn happens when the finger lifts. A shared gate (`Gate.alt`) swaps
+between its two colours after each exit through it. Chapter 20 puts two
+different obstacles on every level. Bands: levels 321 and up warm [5,17],
+hot [5,18], white [6,19]; 361 and up warm [5,18], hot [5,19], white [6,20].
+Turntable levels allow forced exits in the solver, so their par may rarely be
+one above optimal. The 321-400 build took 3.5 hours on 11 workers; it now
+caches each 5-level job in `scripts/.level-cache/`, keyed on the engine
+source, so an interrupted build resumes. New pars run 9 to 23.
 
 ## 1.3.6 (16 December 2026): new ad placements, sent for production review at 100%
 

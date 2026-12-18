@@ -118,9 +118,28 @@ export interface Obstacles {
   pools: number;
   /** Nested pots (chapter 16 on). */
   nested: number;
+  /** Paired blocks, counted in pairs (chapter 17 on). */
+  pairs: number;
+  /** Turntables (chapter 18 on). */
+  tables: number;
+  /** Shared gates (chapter 19 on). */
+  shared: number;
 }
 
-const NO_OBSTACLES: Obstacles = { raw: 0, wet: 0, doors: 0, chutes: 0, rails: 0, cracks: 0, heavy: 0, pools: 0, nested: 0 };
+const NO_OBSTACLES: Obstacles = {
+  raw: 0,
+  wet: 0,
+  doors: 0,
+  chutes: 0,
+  rails: 0,
+  cracks: 0,
+  heavy: 0,
+  pools: 0,
+  nested: 0,
+  pairs: 0,
+  tables: 0,
+  shared: 0,
+};
 
 /** Older obstacles that come back as a second obstacle in chapters 11 and 12. */
 const OLDER: Array<'raw' | 'wet' | 'doors'> = ['raw', 'wet', 'doors'];
@@ -137,7 +156,23 @@ const CHAPTER_OBSTACLE: Record<number, [keyof Obstacles, number, number]> = {
   14: ['heavy', 1, 2],
   15: ['pools', 1, 2],
   16: ['nested', 1, 2],
+  17: ['pairs', 1, 1],
+  18: ['tables', 1, 2],
+  19: ['shared', 1, 1],
 };
+
+/** Chapter 20 mixes every obstacle from chapter 11 on: two different ones per level. */
+const MIXED: Array<Partial<Obstacles>> = [
+  { chutes: 2 },
+  { rails: 1 },
+  { cracks: 2 },
+  { heavy: 1 },
+  { pools: 1 },
+  { nested: 1 },
+  { pairs: 1 },
+  { tables: 1 },
+  { shared: 1 },
+];
 
 /**
  * From chapter 15 the returning pool also takes chapters 13 and on, except
@@ -146,7 +181,14 @@ const CHAPTER_OBSTACLE: Record<number, [keyof Obstacles, number, number]> = {
  */
 function returningFor(chapter: number): Array<Partial<Obstacles>> {
   if (chapter <= 14) return RETURNING;
-  const later: Array<Partial<Obstacles>> = [{ cracks: 2 }, { heavy: 1 }, { pools: 1 }];
+  const later: Array<Partial<Obstacles>> = [
+    { cracks: 2 },
+    { heavy: 1 },
+    { pools: 1 },
+    { nested: 1 },
+    { pairs: 1 },
+    { tables: 1 },
+  ];
   const prev = CHAPTER_OBSTACLE[chapter - 1][0];
   return [...RETURNING, ...later.filter((o, i) => i < chapter - 14 && !(prev in o))];
 }
@@ -189,6 +231,12 @@ function laterObstacles(id: number): Obstacles {
     o.rails = pos < 10 ? 1 : 2;
     if (pos >= 3 && id % 2 === 1) o.chutes = 2;
     if (pos >= 3 && id % 2 === 0) o[OLDER[seedForLevel(id) % OLDER.length]] = 1;
+  } else if (chapter >= 20) {
+    // The finale: two different obstacles on every level, picked by the seed.
+    const seed = seedForLevel(id);
+    const first = seed % MIXED.length;
+    const second = (first + 1 + (Math.floor(seed / MIXED.length) % (MIXED.length - 1))) % MIXED.length;
+    Object.assign(o, MIXED[first], MIXED[second]);
   } else {
     // The chapter's own obstacle on every level; after the first three, the
     // previous chapter's comes back on odd levels and any earlier one on even.
@@ -250,6 +298,8 @@ function warmProfile(id: number): DifficultyProfile {
   if (id <= 50) return band(6, 6, 6, 3, 1, [4, 11], [3, 2], MEDIUM_SHAPES, [2, 4]);
   if (id <= 90) return band(6, 7, 6, 3, 2, [5, 13], [3, 2], SHAPES, [3, 5]);
   // Past 200 the rise is gentle: one more setup move allowed every two chapters.
+  if (id > 360) return band(6, 7, 6, 3, 2, [5, 18], [3, 2], SHAPES, [3, 5]);
+  if (id > 320) return band(6, 7, 6, 3, 2, [5, 17], [3, 2], SHAPES, [3, 5]);
   if (id > 280) return band(6, 7, 6, 3, 2, [5, 16], [3, 2], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [5, 15], [3, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 14], [3, 2], SHAPES, [3, 5]);
@@ -262,6 +312,8 @@ function warmProfile(id: number): DifficultyProfile {
 function hotProfile(id: number): DifficultyProfile {
   // Same tray as the Warm plateau, climbed further: between Warm and White-hot.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 13], [4, 2], SHAPES, [3, 5]);
+  if (id > 360) return band(6, 7, 6, 3, 2, [5, 19], [4, 2], SHAPES, [3, 5]);
+  if (id > 320) return band(6, 7, 6, 3, 2, [5, 18], [4, 2], SHAPES, [3, 5]);
   if (id > 280) return band(6, 7, 6, 3, 2, [5, 17], [4, 2], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [5, 16], [4, 2], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [5, 15], [4, 2], SHAPES, [3, 5]);
@@ -271,6 +323,8 @@ function hotProfile(id: number): DifficultyProfile {
 function whiteProfile(id: number): DifficultyProfile {
   // Tight 6x7 trays: the build climbs these longest, for the deepest plans.
   if (id <= 25) return band(6, 7, 6, 3, 2, [5, 14], [4, 3], SHAPES, [3, 5]);
+  if (id > 360) return band(6, 7, 6, 3, 2, [6, 20], [4, 3], SHAPES, [3, 5]);
+  if (id > 320) return band(6, 7, 6, 3, 2, [6, 19], [4, 3], SHAPES, [3, 5]);
   if (id > 280) return band(6, 7, 6, 3, 2, [6, 18], [4, 3], SHAPES, [3, 5]);
   if (id > 240) return band(6, 7, 6, 3, 2, [6, 17], [4, 3], SHAPES, [3, 5]);
   if (id > 200) return band(6, 7, 6, 3, 2, [6, 16], [4, 3], SHAPES, [3, 5]);
@@ -701,6 +755,64 @@ function placeObstacles(rng: Rng, level: Level, obstacles: Obstacles, occupied: 
       b.inner = rng.pick(others);
     }
   }
+  if (obstacles.tables > 0) {
+    // Like pools, a turntable only matters where blocks pass.
+    const taken = new Set(
+      [
+        ...(level.chutes ?? []),
+        ...(level.tracks ?? []),
+        ...(level.cracks ?? []),
+        ...(level.wet ?? []),
+        ...(level.kilns ?? []),
+        ...(level.pools ?? []),
+      ].map((c) => c.y * level.width + c.x),
+    );
+    const users = crossings(level);
+    const rank = (c: Cell): number => users.get(c.y * level.width + c.x) ?? 0;
+    const cells = free
+      .filter((c) => interior(c) && !taken.has(c.y * level.width + c.x))
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => rank(b.c) - rank(a.c) || a.i - b.i)
+      .map((e) => e.c)
+      .slice(0, obstacles.tables);
+    if (cells.length < obstacles.tables) return false;
+    level.turntables = cells.map((c) => ({ x: c.x, y: c.y }));
+  }
+  if (obstacles.shared > 0) {
+    // A shared gate gets a second colour that some other gate already has,
+    // so both colours have somewhere else to go as well.
+    const plain = rng.shuffle(level.gates.filter((g) => g.key === undefined));
+    let placed = 0;
+    for (const g of plain) {
+      if (placed === obstacles.shared) break;
+      const others = gateColours.filter((c) => c !== g.color);
+      if (others.length === 0) continue;
+      g.alt = rng.pick(others);
+      placed++;
+    }
+    if (placed === 0) return false;
+  }
+  if (obstacles.pairs > 0) {
+    // Linking two blocks often leaves no way out, so try pairs until one
+    // still solves. Heavy stone and nested pots stay single.
+    const free1 = playable.filter((b) => !b.heavy && b.inner === undefined && b.pair === undefined);
+    const options: Array<[Block, Block]> = [];
+    for (let i = 0; i < free1.length; i++) for (let j = i + 1; j < free1.length; j++) options.push([free1[i], free1[j]]);
+    let placed = 0;
+    for (const [a, b] of rng.shuffle(options).slice(0, 10)) {
+      if (placed === obstacles.pairs) break;
+      if (a.pair !== undefined || b.pair !== undefined) continue;
+      a.pair = b.id;
+      b.pair = a.id;
+      if (solve(level, { maxStates: 30_000 }).solved) {
+        placed++;
+        continue;
+      }
+      a.pair = undefined;
+      b.pair = undefined;
+    }
+    if (placed === 0) return false;
+  }
   return true;
 }
 
@@ -776,6 +888,20 @@ function cracksHidden(level: Level): boolean {
 
 function headlineBites(level: Level, minMoves: number, maxStates: number): boolean {
   let lifted: Level;
+  // Newest first, so the finale's mix checks its newest obstacle.
+  if (level.gates.some((g) => g.alt !== undefined)) {
+    const result = solve({ ...level, gates: level.gates.map((g) => ({ ...g, alt: undefined, flipped: undefined })) }, { maxStates });
+    return !result.solved || result.minMoves !== minMoves;
+  }
+  if (level.turntables) {
+    const result = solve({ ...level, turntables: undefined }, { maxStates });
+    return !result.solved || result.minMoves !== minMoves;
+  }
+  if (level.blocks.some((b) => b.pair !== undefined)) {
+    // A pair should cost planning, not save a move by leaving together.
+    const result = solve({ ...level, blocks: level.blocks.map((b) => ({ ...b, pair: undefined })) }, { maxStates });
+    return !result.solved || result.minMoves < minMoves;
+  }
   const pots = level.blocks.filter((b) => b.inner !== undefined).length;
   if (pots > 0) {
     // A small pot costs its own exit; it bites when it costs more than that.

@@ -1,7 +1,7 @@
 // Scenery pieces for chapters 2 to 10. Same rules as kit.mjs: flat shapes only,
 // a ground shadow, a darker underside and one highlight. Every piece is drawn
 // from its ground point (x, y) upwards, at scale s.
-import { TILES, shade, tint, f, shadow, tree, kiln, cottage, star } from './kit.mjs';
+import { TILES, shade, tint, f, shadow, tree, bush, kiln, cottage, star } from './kit.mjs';
 
 const S = (x, y, s) => {
   const X = (v) => f(x + v * s), Y = (v) => f(y + v * s), L = (v) => f(v * s);
@@ -383,4 +383,112 @@ export function windpump(x, y, s) {
   for (const dy of [-14, -30, -46]) o += g.r(-7 + dy * -0.06, dy, 14 + dy * 0.12, 2, 1, '#6f7882');
   for (let k = 0; k < 12; k++) o += g.rr(-1.2, -82, 2.4, 14, 1, k % 2 ? STONE2 : '#e6ebef', k * 30, 0, -68);
   return o + g.c(0, -68, 3.4, '#5d646d') + g.p([[2, -70], [22, -74], [22, -62]], '#c8552f');
+}
+
+/* ---- 17. Clocktower, 18. Aurora Fjord, 19. Starlit Observatory, 20. The Lantern Kiln ---- */
+const SLATE = '#5d6b84', SLATE_D = '#46536b', SLATE_L = '#8493ad', BRASS = '#d9a437', BRASS_D = '#a8741a', BRASS_L = '#f2cd6a';
+export function oldClockTower(x, y, s) {
+  // A tall hill-town clock tower: stone base and shaft, a clock stage with a cornice, and a pointed slate roof.
+  const g = S(x, y, s), STN = '#c9b79a', STD = '#9a8666', STL = '#e3d5b8';
+  return shadow(x, y + 3, 30 * s) + g.r(-22, -26, 44, 29, 3, STD) + g.r(-22, -28, 44, 28, 3, STN) + g.r(-18, -24, 10, 3, 1.5, STL)
+    + g.r(-14, -98, 28, 74, 3, STD) + g.r(-14, -100, 28, 74, 3, STN) + g.r(6, -100, 8, 74, 3, '#b3a283') + g.r(-10, -96, 4, 40, 2, STL)
+    + g.r(-5, -78, 10, 20, 5, '#46536b') + g.r(-3, -76, 6, 16, 3, '#2f3a52')
+    + g.r(-20, -104, 40, 6, 2, STD) + g.r(-18, -140, 36, 38, 3, STD) + g.r(-18, -142, 36, 38, 3, STN) + g.r(8, -142, 10, 38, 3, '#b3a283')
+    + g.c(0, -121, 14, '#8a5a3c') + g.c(0, -121, 12, '#fff6dc')
+    + [0, 90, 180, 270].map((a) => g.rr(-1, -131, 2, 4, 1, '#3a2a12', a, 0, -121)).join('')
+    + g.l(0, -121, 0, -130, 2, '#3a2a12') + g.l(0, -121, 6, -118, 2, '#3a2a12') + g.c(0, -121, 2, '#3a2a12')
+    + g.r(-22, -146, 44, 6, 2, STD) + g.p([[-24, -143], [0, -198], [24, -143]], SLATE_D) + g.p([[-24, -146], [0, -201], [24, -146]], SLATE) + g.p([[-2, -198], [0, -201], [24, -146], [14, -146]], SLATE_D)
+    + g.p([[-17, -150], [-1, -190], [-5, -150]], SLATE_L) + g.l(0, -201, 0, -214, 2, BRASS_D) + g.c(0, -215, 3.6, BRASS) + g.c(-1, -216, 1.4, BRASS_L);
+}
+export function cog(x, y, s) {
+  // A big brass gear standing on its edge, with ten teeth, four spokes and a hub.
+  const g = S(x, y, s), teeth = (dy, c) => Array.from({ length: 10 }, (_, k) => g.rr(-3.6, -48 + dy, 7.2, 9, 1.6, c, k * 36, 0, -22 + dy)).join('');
+  return shadow(x, y + 3, 24 * s) + teeth(2, BRASS_D) + g.c(0, -20, 19.5, BRASS_D) + teeth(0, BRASS) + g.c(0, -22, 19.5, BRASS)
+    + g.c(0, -22, 13, BRASS_D) + g.c(0, -22, 11.2, '#8a5a3c') + [0, 45, 90, 135].map((a) => g.rr(-1.6, -33, 3.2, 22, 1.2, BRASS_L, a, 0, -22)).join('')
+    + g.c(0, -22, 5, BRASS_D) + g.c(0, -22.5, 3.6, BRASS_L) + g.r(-14, -37, 8, 3, 1.5, BRASS_L, 0.9);
+}
+export function townhouse(x, y, s, c = '#f0d9a8') {
+  // A narrow gabled townhouse with a slate roof, a chimney and a round attic window.
+  const g = S(x, y, s), d = shade(c, 0.2);
+  return shadow(x, y + 3, 24 * s) + g.r(7, -100, 9, 26, 1.5, '#9a5a3a') + g.r(5, -103, 13, 5, 1.5, '#7a4228')
+    + g.r(-17, -58, 34, 61, 3, d) + g.r(-17, -60, 34, 61, 3, c) + g.r(6, -60, 11, 61, 3, d) + g.r(-17, -32, 34, 3, 1.5, d)
+    + g.p([[-23, -57], [0, -94], [23, -57]], SLATE_D) + g.p([[-23, -60], [0, -97], [23, -60]], SLATE) + g.p([[0, -97], [23, -60], [12, -60]], SLATE_D)
+    + g.c(0, -72, 4.6, '#fff6dc') + g.c(0, -72, 3.2, '#8fd8f5')
+    + g.r(-12, -50, 8, 11, 2, '#8fd8f5') + g.r(2, -50, 8, 11, 2, '#8fd8f5') + g.r(-12, -27, 8, 10, 2, '#8fd8f5') + g.r(2, -27, 8, 10, 2, '#8fd8f5')
+    + g.r(-13, -52, 10, 2.5, 1, '#fff6dc') + g.r(1, -52, 10, 2.5, 1, '#fff6dc') + g.r(-5, -16, 10, 19, 5, '#8a5a3c') + g.r(-3, -13, 2.5, 14, 1, WOOD2);
+}
+export function snowPine(x, y, s) {
+  // A tall night pine in four tiers, each capped with its own layer of snow.
+  const g = S(x, y, s); let o = shadow(x, y + 2, 20 * s) + g.r(-3, -12, 6, 13, 2, '#5a3a28');
+  [[24, -8, -36, '#1d5456'], [19, -28, -54, '#236260'], [14, -46, -72, '#2a716b'], [9, -62, -88, '#318078']].forEach(([w, b, t, col]) => {
+    const y1 = t + (b - t) * 0.5;
+    o += g.p([[-w, b], [0, t], [w, b]], col) + g.p([[0, t], [w, b], [w * 0.4, b]], shade(col, 0.2)) + g.p([[0, t], [w * 0.58, y1], [w * 0.3, y1 - 2.5], [0, y1 + 2.5], [-w * 0.3, y1 - 2.5], [-w * 0.58, y1]], '#ffffff');
+  });
+  return o;
+}
+export function redHut(x, y, s) {
+  // A red Nordic fishing hut on stilts, with a snow-capped roof and one lit window.
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 30 * s) + [-18, -8, 5, 15].map((dx) => g.r(dx, -16, 3.4, 18, 1.2, '#4a3426')).join('') + g.r(-4, -9, 3, 3, 1, '#4a3426') + g.r(-27, -19, 54, 6, 2, '#3f2b1e') + g.r(-27, -21, 54, 5, 2, '#7a4d31')
+    + g.r(-22, -46, 44, 27, 2, '#8f2a22') + g.r(-22, -48, 44, 27, 2, '#c8402f') + g.r(8, -48, 14, 27, 2, '#a8322a') + g.r(-22, -48, 3.4, 27, 1.2, '#fff6dc') + g.r(18.6, -48, 3.4, 27, 1.2, '#fff6dc')
+    + g.r(-14, -40, 10, 11, 2, '#ffe08a') + g.r(-14, -35.5, 10, 1.6, 0.8, '#c8402f') + g.r(4, -40, 10, 19, 3, '#5a3a28')
+    + g.p([[-30, -44], [0, -72], [30, -44]], '#262c38') + g.p([[-30, -47], [0, -75], [30, -47]], '#3a4252')
+    + g.p([[-27, -48], [0, -75], [27, -48], [21, -49], [12, -45], [0, -50], [-12, -45], [-21, -49]], '#ffffff');
+}
+export function iceFloe(x, y, s) {
+  // A slab of drifting sea ice with a small ridge on top. No ground shadow: it floats.
+  const g = S(x, y, s);
+  return g.p([[-36, 2], [-28, -6], [-8, -9], [16, -7], [33, -2], [36, 4], [12, 9], [-24, 8]], '#8fb6d2') + g.p([[-34, -1], [-26, -9], [-8, -12], [16, -10], [31, -5], [34, 0], [10, 4], [-22, 4]], '#e6f3fb')
+    + g.p([[-6, -11], [3, -30], [14, -10]], '#9fc4dd') + g.p([[-6, -11], [3, -30], [-1, -11]], '#f4fafe') + g.r(-24, -8, 20, 3, 1.5, '#ffffff', 0.9);
+}
+export function snowRock(x, y, s) {
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 20 * s) + g.p([[-18, 1], [-15, -16], [-4, -23], [10, -20], [19, -6], [17, 2]], '#56627a') + g.p([[-16, 0], [-13, -15], [-3, -21], [6, -18], [4, 0]], '#7d8ba3')
+    + g.p([[-15, -14], [-4, -23], [10, -20], [15, -11], [9, -13], [3, -9], [-3, -14], [-9, -10]], '#ffffff');
+}
+export function observatoryDome(x, y, s) {
+  // A white observatory dome with an open slit, on a round drum with a small door.
+  const g = S(x, y, s), W1 = '#f6f4fb', W2 = '#b4aecb';
+  return shadow(x, y + 3, 36 * s) + g.r(-30, -33, 60, 36, 4, W2) + g.r(-30, -35, 60, 36, 4, W1) + g.r(12, -35, 18, 36, 4, '#d6d1e6') + g.r(-24, -31, 5, 24, 2.5, '#ffffff') + g.r(-5, -17, 10, 18, 5, '#6a70b8') + g.c(-17, -18, 3.4, '#ffe08a')
+    + g.r(-34, -40, 68, 7, 3, W2) + g.r(-34, -42, 68, 7, 3, '#ffffff') + g.dome(0, -40, 29, 32, W2) + g.dome(0, -43, 29, 32, W1) + g.p([[8, -43], [16, -65], [26, -49], [28, -43]], '#d6d1e6')
+    + g.r(-4.5, -76, 9, 33, 2.5, '#2f3a6e') + g.r(-2, -74, 4, 28, 1.5, '#4a5a9e') + g.r(-21, -66, 5, 14, 2.5, '#ffffff', 0.9) + g.c(0, -77, 3, W2);
+}
+export function telescope(x, y, s) {
+  // A brass telescope on a wooden tripod, angled at the sky.
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 16 * s) + g.l(0, -22, -13, 0, 2.6, WOOD) + g.l(0, -22, 13, 0, 2.6, WOOD) + g.l(0, -22, 2, 1, 2.6, '#4a3426') + g.c(0, -22, 3, '#3a3f4a')
+    + g.rr(-4.6, -46, 9.2, 34, 3, BRASS_D, 38, 0, -22) + g.rr(-4.6, -48, 9.2, 34, 3, BRASS, 38, 0, -22) + g.rr(-1.6, -45, 3, 22, 1.5, BRASS_L, 38, 0, -22) + g.rr(-6, -52, 12, 6, 2, '#3a3f4a', 38, 0, -22) + g.rr(-2.4, -14, 4.8, 6, 2, '#3a3f4a', 38, 0, -22);
+}
+export function standingStone(x, y, s) {
+  const g = S(x, y, s);
+  return shadow(x, y + 2, 15 * s) + g.p([[-10, 1], [-12, -30], [-6, -48], [6, -46], [12, -26], [10, 1]], '#4f5a72') + g.p([[-10, 0], [-11, -30], [-5, -47], [3, -46], [2, 0]], '#7d8ba3')
+    + g.r(-4, -34, 5, 2.5, 1.2, '#4f5a72') + g.r(-5, -24, 7, 2.5, 1.2, '#4f5a72') + g.dome(0, 1, 13, 6, '#2f6a58') + g.dome(-2, -1, 10, 4.5, '#3f8a6a');
+}
+export function nightShrub(x, y, s, c = '#2f7a6a') {
+  const g = S(x, y, s);
+  return bush(x, y, s, c) + g.c(-9, -14, 1.7, '#ffe08a') + g.c(7, -19, 1.7, '#ffe08a') + g.c(13, -10, 1.7, '#ffe08a');
+}
+export function paperLantern(x, y, s, c = '#e04a3a') {
+  // A paper lantern hung from the arm of a wooden post, glowing from the inside.
+  const g = S(x, y, s);
+  return shadow(x, y + 1, 9 * s) + g.r(-1.8, -62, 3.6, 62, 1.8, WOOD) + g.r(-5, -4, 10, 4, 2, '#4a3426') + g.r(0, -64, 20, 3.4, 1.7, WOOD) + g.l(17, -61, 17, -56, 1.2, '#3a2a12')
+    + g.r(11, -57, 12, 3.4, 1.7, '#3a3f4a') + g.e(17, -44, 11, 13, shade(c, 0.3)) + g.e(16, -45, 10, 12.5, c) + g.e(17, -45, 6.5, 9, '#ffb347') + g.e(17, -45, 3.4, 6, '#ffe08a')
+    + g.r(7, -45.5, 20, 2, 1, shade(c, 0.3), 0.8) + g.r(11, -33, 12, 3.4, 1.7, '#3a3f4a') + g.l(17, -30, 17, -22, 1.4, '#ffd556') + g.c(17, -21, 2.4, '#ffd556');
+}
+export function lanternKiln(x, y, s) {
+  // The finale centrepiece: a tall tiered kiln tower. Three brick tiers, each with swept plum eaves,
+  // glowing arched lantern windows and paper lanterns, under a domed top with a lit finial.
+  const g = S(x, y, s), B = '#b4552f', BD = '#8f4226', BL = '#d9764a', R = '#6b3a5e', RD = '#46223f', RL = '#9a6590', GL = '#ffb347', GL2 = '#ffe08a';
+  const win = (dx, top, w = 13, h = 24) => g.r(dx, top, w, h, w / 2, '#5b2414') + g.r(dx + 1.4, top + 1.4, w - 2.8, h - 2.8, (w - 2.8) / 2, GL) + g.r(dx + w * 0.3, top + 4, w * 0.4, h - 9, w * 0.2, GL2);
+  const lamp = (dx, dy) => g.l(dx, dy, dx, dy + 5, 1.2, '#3a2a12') + g.e(dx, dy + 10, 4.4, 5.4, '#a8322a') + g.e(dx, dy + 9.4, 3.8, 5, '#e04a3a') + g.e(dx, dy + 9.4, 2, 3, GL2);
+  const tier = (hw, top, h, wins) => g.r(-hw, top + 4, hw * 2, h, 4, BD) + g.r(-hw, top, hw * 2, h, 4, B) + g.r(hw - 18, top, 18, h, 4, '#9c4a2a') + g.r(-hw + 5, top + 5, 30, 3, 1.5, BL)
+    + wins.map((dx) => win(dx, top + h - 36)).join('')
+    + g.p([[-hw - 26, top + 3], [-hw - 6, top - 15], [hw + 6, top - 15], [hw + 26, top + 3]], RD) + g.p([[-hw - 26, top], [-hw - 6, top - 18], [hw + 6, top - 18], [hw + 26, top]], R)
+    + g.r(-hw + 4, top - 15, hw * 0.6, 3, 1.5, RL) + g.p([[hw + 6, top - 18], [hw + 26, top], [hw + 12, top]], RD) + lamp(-hw - 21, top + 1) + lamp(hw + 21, top + 1) + lamp(0, top + 1);
+  return shadow(x, y + 5, 122 * s, 16 * s) + g.r(-108, -14, 216, 18, 6, BD) + g.r(-108, -20, 216, 18, 6, '#9c4a2a') + g.r(-98, -16, 40, 3, 1.5, BL)
+    + tier(80, -78, 58, [-62, -40, 40, 62]) + g.r(-15, -54, 30, 38, 15, '#5b2414') + g.r(-11, -50, 22, 34, 11, GL) + g.r(-6, -44, 12, 28, 6, GL2)
+    + tier(62, -140, 50, [-42, -20, 8, 30]) + tier(46, -198, 46, [-26, -6, 13]) + g.r(-30, -232, 60, 20, 4, BD) + g.r(-30, -236, 60, 20, 4, B)
+    + g.dome(0, -216, 34, 40, BD) + g.dome(0, -220, 34, 40, B) + g.p([[-26, -226], [-18, -248], [-6, -256], [-14, -240], [-20, -226]], BL) + g.r(-9, -272, 18, 26, 3, BD) + g.r(-12, -276, 24, 8, 3, '#5b2414')
+    + g.c(0, -286, 9, '#5b2414') + g.c(0, -286, 6.4, GL) + g.c(-1, -287, 3, GL2)
+    + banner(x - 98 * s, y - 20 * s, s, TILES[1]) + banner(x + 98 * s, y - 20 * s, s, TILES[3]);
 }

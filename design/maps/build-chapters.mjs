@@ -237,12 +237,76 @@ const CHAPTERS = [
     horizon: [(x, y, s) => P.redMesa(x, y, s * 0.9), (x, y, s) => P.desertOak(x, y, s), (x, y, s) => P.windpump(x, y, s * 0.8), (x, y, s) => P.redMesa(x, y, s * 0.7), (x, y, s) => P.termiteMound(x, y, s * 1.3), (x, y, s) => P.desertOak(x, y, s * 0.9)],
     front: [(x, y) => P.spinifex(x + 4, y, 1.4), (x, y) => P.spinifex(x - 4, y, 1.4), (x, y) => P.redMesa(x, y, 0.8), (x, y) => P.windpump(x, y, 0.8), (x, y) => P.termiteMound(x, y, 1.3), (x, y) => P.desertOak(x, y, 1.1), (x, y) => P.spinifex(x - 20, y, 1.2), (x, y) => P.termiteMound(x, y, 1.1), (x, y) => rock(x, y, 0.8)],
   },
+  {
+    n: 17, id: 'clocktower', name: 'Clocktower', sky: '#cfe3f0', sun: [300, 62, 24, '#ffd556', '#ffe9a3'], far: ['#b3c4a6', '#9fb593'], phase: 3.4,
+    bands: ['#a4d56a', '#98cc62', '#a4d56a', '#98cc62', '#b9c98a', '#aebe80', '#a4d56a', '#98cc62', '#b9c98a', '#aebe80'], road: { under: '#6e6258', bed: '#b3a595', pu: '#9a8c7b', paver: '#ebe2d2' },
+    scatter: (x, y, i, bg) => (i % 4 === 0 ? pebble(x, y, '#b9ae9a') : i % 4 === 1 ? tuftC(x, y, '#5fa04a') : i % 4 === 2 ? pebble(x, y, '#d6cbb6') : meadow(x, y, i)), scatterCount: 120,
+    gate: { a: '#6b7a94', d: '#46536b', l: '#9aaac4' },
+    decor: [[1550, 0, 32, (x, y) => P.oldClockTower(x, y, 1)], [1480, 1, 28, (x, y) => P.townhouse(x, y, 1, '#f0d9a8')], [1410, 0, 10, (x, y) => P.lampPost(x, y, 1.2)], [1340, 1, 22, (x, y) => P.cog(x, y, 1)], [1270, 0, 28, (x, y) => P.townhouse(x, y, 1, '#e9b894')],
+      [1200, 1, 10, (x, y) => P.lampPost(x, y, 1.2)], [1120, 0, 28, T('#3fae5a', 0.9)], [1050, 1, 32, (x, y) => P.oldClockTower(x, y, 0.9)], [970, 0, 28, (x, y) => P.townhouse(x, y, 0.95, '#dcc9a0')], [900, 1, 22, (x, y) => P.cog(x, y, 1.05)],
+      [830, 0, 10, (x, y) => P.lampPost(x, y, 1.2)], [760, 1, 22, (x, y) => P.crates(x, y, 1.1)], [690, 0, 28, (x, y) => P.townhouse(x, y, 1, '#f1e3c4')], [610, 1, 28, T('#58bf52', 0.9)], [540, 0, 32, (x, y) => P.oldClockTower(x, y, 0.95)],
+      [470, 1, 34, (x, y) => P.fountain(x, y, 0.9)], [400, 0, 10, (x, y) => P.lampPost(x, y, 1.2)], [330, 1, 22, (x, y) => P.cog(x, y, 0.95)], [280, 0, 28, (x, y) => P.townhouse(x, y, 0.9, '#e9b894')]],
+    bgBands: ['#a4d56a', '#a0d266', '#b9c98a', '#98cc62', '#aebe80'],
+    horizon: [(x, y, s) => P.townhouse(x, y, s, '#f0d9a8'), (x, y, s) => tree(x, y, s, '#3fae5a'), (x, y, s) => P.oldClockTower(x, y, s * 0.9), (x, y, s) => P.townhouse(x, y, s, '#e9b894'), (x, y, s) => P.lampPost(x, y, s * 1.4), (x, y, s) => P.townhouse(x, y, s, '#dcc9a0')],
+    front: [(x, y) => P.lampPost(x + 4, y, 1.3), (x, y) => P.lampPost(x - 4, y, 1.3), (x, y) => P.oldClockTower(x, y, 0.7), (x, y) => P.townhouse(x, y, 0.85, '#f0d9a8'), (x, y) => P.cog(x, y, 1.1), (x, y) => P.crates(x, y, 1), (x, y) => bush(x, y, 0.9), (x, y) => P.cog(x - 20, y, 0.8), (x, y) => rock(x, y, 0.7)],
+  },
+  {
+    n: 18, id: 'aurora-fjord', name: 'Aurora Fjord', sky: '#16304f', sun: [300, 62, 20, '#f4f8ff', '#3d6f8a'], cloudOpacity: 0.1, stars: true, aurora: true, far: ['#27506a', '#1f4560'], phase: 0.6,
+    bands: ['#2a6a8e', '#245f80', '#2a6a8e', '#d5e2f0', '#c6d7ea', '#d5e2f0', '#c6d7ea', '#d5e2f0', '#c6d7ea', '#d5e2f0'], foam: 3, road: { under: '#3f4f66', bed: '#8ea0b6', pu: '#7689a1', paver: '#e9f0f7' },
+    water: { y: 1040, half: 38, bank: '#e9f0f7', deep: '#1d4f6e', fill: '#2f7aa0', glint: '#7fd0d8', bridge: 'wood' },
+    scatter: (x, y, i, bg) => ((bg ? y < 330 : y < 600) ? glint(x, y) : i % 3 === 0 ? P.snowDrift(x, y, 0.6 + rnd() * 0.5) : i % 3 === 1 ? pebble(x, y, '#9fb0c4') : P.snowPine(x, y, 0.3)), scatterCount: 110,
+    gate: { a: '#c8402f', d: '#8f2a22', l: '#e8705e' }, locked: ['#b9c6d6', '#6f7f95'],
+    decor: [[1550, 0, 26, (x, y) => P.redHut(x, y, 1)], [1480, 1, 20, (x, y) => P.snowPine(x, y, 1)], [1410, 0, 16, (x, y) => P.snowRock(x, y, 1)], [1340, 1, 20, (x, y) => P.snowPine(x, y, 1.1)], [1270, 0, 26, (x, y) => P.redHut(x, y, 0.95)],
+      [1200, 1, 20, (x, y) => P.snowPine(x, y, 0.95)], [1130, 0, 16, (x, y) => P.snowRock(x, y, 1.1)], [960, 1, 20, (x, y) => P.snowPine(x, y, 1.05)], [890, 0, 26, (x, y) => P.redHut(x, y, 1)], [820, 1, 16, (x, y) => P.snowRock(x, y, 1)],
+      [750, 0, 20, (x, y) => P.snowPine(x, y, 1)], [680, 1, 20, (x, y) => P.snowPine(x, y, 1.1)], [620, 0, 26, (x, y) => P.redHut(x, y, 0.9)], [540, 1, 24, (x, y) => P.iceFloe(x, y, 1)], [460, 0, 24, (x, y) => P.iceFloe(x, y, 0.9)],
+      [380, 1, 24, (x, y) => P.iceFloe(x, y, 1.05)], [300, 0, 24, (x, y) => P.iceFloe(x, y, 0.85)]],
+    bgBands: ['#2a6a8e', '#d5e2f0', '#c6d7ea', '#d5e2f0', '#c6d7ea'], bgFoam: 1,
+    horizon: [(x, y, s) => P.snowPine(x, y, s), (x, y, s) => P.iceFloe(x, y, s * 1.2), (x, y, s) => P.redHut(x, y, s * 0.9), (x, y, s) => P.snowPine(x, y, s * 1.1), (x, y, s) => P.snowRock(x, y, s), (x, y, s) => P.iceFloe(x, y, s * 1.1)],
+    front: [(x, y) => P.snowPine(x + 2, y, 0.9), (x, y) => P.snowPine(x - 2, y, 0.85), (x, y) => P.redHut(x, y, 0.85), (x, y) => P.snowRock(x, y, 1.1), (x, y) => P.snowPine(x + 8, y, 0.6), (x, y) => P.snowDrift(x, y, 1.4), (x, y) => P.snowDrift(x, y, 1.2), (x, y) => P.snowPine(x - 26, y, 0.55), (x, y) => P.snowRock(x, y, 0.8)],
+  },
+  {
+    n: 19, id: 'observatory', name: 'Starlit Observatory', sky: '#262b63', sun: [300, 62, 22, '#fff6d6', '#6a70b8'], cloudOpacity: 0.16, stars: true, far: ['#3d4a8a', '#34407c'], phase: 4.8,
+    bands: ['#3f7f7a', '#3a7873', '#3f7f7a', '#3a7873', '#448580', '#3a7873', '#3f7f7a', '#3a7873', '#448580', '#3a7873'], road: { under: '#2f3560', bed: '#7a82bf', pu: '#636bab', paver: '#d9defa' },
+    scatter: (x, y, i) => (i % 5 < 2 ? flower(x, y, ['#e3d6ff', '#ffffff', '#ffe08a', '#bcd0ff', '#ffd1e6'][i % 5], 0.9 + rnd() * 0.4) : i % 5 === 2 ? pebble(x, y, '#6f8fa0') : tuftC(x, y, '#2f6f68')), scatterCount: 110,
+    gate: { a: '#e8e4f0', d: '#a9a3c0', l: '#ffffff' },
+    decor: [[1550, 0, 36, (x, y) => P.observatoryDome(x, y, 1)], [1480, 1, 18, (x, y) => P.nightShrub(x, y, 1)], [1410, 0, 16, (x, y) => P.telescope(x, y, 1.1)], [1340, 1, 14, (x, y) => P.standingStone(x, y, 1.1)], [1270, 0, 28, T('#2f7a6a', 0.95)],
+      [1200, 1, 12, (x, y) => P.stoneLamp(x, y, 1.2)], [1120, 0, 18, (x, y) => P.nightShrub(x, y, 1.05)], [1040, 1, 36, (x, y) => P.observatoryDome(x, y, 0.9)], [960, 0, 14, (x, y) => P.standingStone(x, y, 1)], [890, 1, 16, (x, y) => P.telescope(x, y, 1)],
+      [820, 0, 18, (x, y) => P.nightShrub(x, y, 1, '#356f7a')], [750, 1, 28, T('#2f7a6a', 0.9)], [680, 0, 12, (x, y) => P.stoneLamp(x, y, 1.2)], [600, 1, 14, (x, y) => P.standingStone(x, y, 1.15)], [530, 0, 36, (x, y) => P.observatoryDome(x, y, 0.95)],
+      [460, 1, 18, (x, y) => P.nightShrub(x, y, 1)], [390, 0, 16, (x, y) => P.telescope(x, y, 1.05)], [320, 1, 14, (x, y) => P.standingStone(x, y, 0.95)]],
+    bgBands: ['#3f7f7a', '#3c7b76', '#3f7f7a', '#3a7873', '#448580'],
+    horizon: [(x, y, s) => P.standingStone(x, y, s * 1.2), (x, y, s) => P.observatoryDome(x, y, s * 0.9), (x, y, s) => P.nightShrub(x, y, s), (x, y, s) => tree(x, y, s, '#2f7a6a'), (x, y, s) => P.telescope(x, y, s * 1.2), (x, y, s) => P.standingStone(x, y, s * 1.1)],
+    front: [(x, y) => P.stoneLamp(x + 4, y, 1.3), (x, y) => P.stoneLamp(x - 4, y, 1.3), (x, y) => P.observatoryDome(x, y, 0.75), (x, y) => P.telescope(x, y, 1.3), (x, y) => P.standingStone(x, y, 1.2), (x, y) => P.nightShrub(x, y, 1), (x, y) => P.standingStone(x - 20, y, 0.9), (x, y) => P.nightShrub(x - 20, y, 0.85, '#356f7a'), (x, y) => rock(x, y, 0.7)],
+  },
+  {
+    n: 20, id: 'lantern-kiln', name: 'The Lantern Kiln', sky: '#e8845a', sun: [70, 70, 32, '#ffd27a', '#ffb06a'], cloudOpacity: 0.5, far: ['#a2507a', '#8a416d'], phase: 2.7, Y1: 305, finale: true, finaleArt: (x, y, s) => P.lanternKiln(x, y + 6, s * 0.88),
+    bands: ['#b3607b', '#a85573', '#b3607b', '#a85573', '#c7805f', '#bc7455', '#c7805f', '#bc7455', '#c7805f', '#bc7455'], road: { under: '#5b2a45', bed: '#e8a56a', pu: '#cf8650', paver: '#ffe3b8' },
+    scatter: (x, y, i, bg) => (i % 5 < 2 ? flower(x, y, ['#ffe08a', '#ffd1e6', '#ffffff', '#ffb8a1', '#fff2a8'][i % 5], 0.9 + rnd() * 0.4) : i % 5 === 2 ? pebble(x, y, '#d9a27a') : tuftC(x, y, '#8a9a4a')), scatterCount: 120,
+    gate: { a: '#c9673f', d: '#8f4226', l: '#e08a5c' },
+    decor: [[1550, 0, 34, (x, y) => cottage(x, y, 1, TILES[3])], [1480, 1, 12, (x, y) => P.paperLantern(x, y, 1)], [1410, 0, 36, (x, y) => kiln(x, y, 0.9)], [1340, 1, 22, pots(5, 0)], [1270, 0, 12, (x, y) => P.paperLantern(x, y, 1.05, '#ff8a3d')],
+      [1200, 1, 28, T('#7a9a4a', 0.9)], [1120, 0, 20, (x, y) => tileStack(x, y, 1.1)], [1040, 1, 34, (x, y) => cottage(x, y, 0.95, TILES[0])], [960, 0, 12, (x, y) => P.paperLantern(x, y, 1)], [890, 1, 36, (x, y) => kiln(x, y, 0.95)],
+      [810, 0, 22, pots(1, 3)], [740, 1, 10, (x, y) => P.banner(x, y, 1.1, TILES[1])], [670, 0, 12, (x, y) => P.paperLantern(x, y, 1.05, '#ff8a3d')], [600, 1, 20, (x, y) => tileStack(x, y, 1)], [530, 0, 28, T('#7a9a4a', 0.85)],
+      [470, 1, 12, (x, y) => P.paperLantern(x, y, 1)], [410, 0, 10, (x, y) => P.brazier(x, y, 1.2)], [400, 1, 10, (x, y) => P.banner(x, y, 1, TILES[4])]],
+    bgBands: ['#b3607b', '#a85573', '#c7805f', '#bc7455', '#c7805f'],
+    horizon: [(x, y, s) => tree(x, y, s, '#7a9a4a'), (x, y, s) => kiln(x, y, s), (x, y, s) => P.paperLantern(x, y, s * 1.2), (x, y, s) => P.lanternKiln(x, y, s * 0.55), (x, y, s) => P.paperLantern(x, y, s * 1.2), (x, y, s) => tree(x, y, s, '#6a8a44')],
+    front: [(x, y) => P.paperLantern(x + 4, y, 1.2), (x, y) => P.paperLantern(x - 14, y, 1.2, '#ff8a3d'), (x, y) => kiln(x, y, 0.86), (x, y) => cottage(x, y, 0.9, TILES[3]), (x, y) => P.brazier(x, y, 1.2), (x, y) => tileStack(x, y, 1), (x, y) => bush(x, y, 0.9, '#7a9a4a'), pots(4, 2), (x, y) => P.brazier(x - 6, y, 1.1)],
+  },
 ];
 
 /* ------------------------------------------------------------------ shared drawing */
+// Night skies: a few fixed small stars (no randomness, so every build matches), and flat translucent aurora ribbons.
+const NIGHT_STARS = [[22, 34, 1.8], [64, 92, 1.4], [104, 22, 2], [138, 66, 1.5], [176, 108, 1.4], [212, 30, 1.8], [236, 84, 1.4], [256, 20, 1.6], [352, 118, 1.6], [14, 118, 1.5], [150, 26, 1.3]];
+const starsSvg = (map) => NIGHT_STARS.filter((p) => map || (p[1] < 112 && p[0] < 340)).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6d6"/>`).join('');
+function auroraSvg(map) {
+  const k = map ? 1 : 0.8, rib = (y0, h, amp, w, ph, col, op) => {
+    let top = '', bot = '';
+    for (let x = -10; x <= W + 10; x += 12) { top += ` L${x} ${f((y0 + amp * Math.sin(x / w + ph)) * k)}`; bot = ` L${x} ${f((y0 + h + amp * 1.3 * Math.sin(x / (w * 1.5) + ph + 1)) * k)}` + bot; }
+    return `<path d="M${top.slice(2)}${bot} Z" fill="${col}" opacity="${op}"/>`;
+  };
+  return rib(34, 62, 16, 46, 0.4, '#3ee8a8', 0.34) + rib(58, 50, 12, 38, 2.2, '#27d0c8', 0.3) + rib(24, 40, 10, 60, 4.1, '#7be0ff', 0.2) + rib(78, 26, 7, 30, 1.1, '#9af5c4', 0.22);
+}
 function skyAndFar(c, H, map) {
   const [sx, sy, sr, sf, sring] = c.sun;
-  let o = `<rect width="${W}" height="${H}" fill="${c.sky}"/>`;
+  let o = `<rect width="${W}" height="${H}" fill="${c.sky}"/>` + (c.stars ? starsSvg(map) : '') + (c.aurora ? auroraSvg(map) : '');
   const sun = (x, y, k) => `<circle cx="${x}" cy="${y}" r="${f(sr * k * 1.4)}" fill="${sring}"/><circle cx="${x}" cy="${y}" r="${f(sr * k)}" fill="${sf}"/>`;
   const clouds = c.clouds === false ? '' : `<g opacity="${c.cloudOpacity ?? 1}">${map ? cloud(70, 58, 1) + cloud(205, 36, 0.7) + cloud(340, 118, 0.6) : cloud(52, 92, 0.6) + cloud(196, 112, 0.5)}</g>`;
   if (map) return o + sun(sx, sy, 1) + clouds + (c.peaks ? peak(60, 190, 120, 78) + peak(196, 190, 150, 92) + peak(322, 190, 110, 74) : '') + hill(H, 150, 16, 70, 1.2, c.far[0]) + hill(H, 176, 14, 52, 0.2, c.far[1]);
@@ -331,7 +395,7 @@ function buildMap(c) {
   art += scatter + (c.finale ? '' : gateSvg(gx, gy, c.gate));
 
   // Scenery finds its own spot beside the road: the nearest free place to where it was asked for.
-  const items = c.finale ? [[268, P.greatKiln(fx, 268, 0.92)]] : [];
+  const items = c.finale ? [[268, (c.finaleArt ?? P.greatKiln)(fx, 268, 0.92)]] : [];
   const OFFS = [-124, 124, -178, 178, -232, 232];
   const place = (y, k, r, draw, halfW = r * 0.7) => {
     for (const dy of [0, -22, 22, -44, 44, -66, 66, -88, 88]) for (let j = 0; j < 6; j++) {

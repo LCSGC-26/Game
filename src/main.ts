@@ -1526,6 +1526,27 @@ const OBSTACLE_TIPS: ObstacleTip[] = [
     text: 'Send it out and the little pot inside stays behind.',
     seenIn: (l) => l.blocks.some((b) => b.inner !== undefined),
   },
+  {
+    id: 'pair',
+    icon: 'pair',
+    title: 'Paired blocks',
+    text: 'Move one and its partner slides the same way.',
+    seenIn: (l) => l.blocks.some((b) => b.pair !== undefined),
+  },
+  {
+    id: 'table',
+    icon: 'table',
+    title: 'Turntable',
+    text: 'A block that stops on it turns a quarter turn.',
+    seenIn: (l) => (l.turntables?.length ?? 0) > 0,
+  },
+  {
+    id: 'shared',
+    icon: 'shared',
+    title: 'Shared gate',
+    text: 'It takes its two colours in turn.',
+    seenIn: (l) => l.gates.some((g) => g.alt !== undefined),
+  },
 ];
 
 /** One card, one tap, the first time a level shows an obstacle the player has not met. */
