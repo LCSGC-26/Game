@@ -102,6 +102,15 @@ would block listing edits in the meantime.
 
 ## Release notes (500 characters max)
 
+1.4.1 (same text in en-US):
+
+```
+Two fixes for the 400-level update. The pottery shelf now has a pot to
+fire for every one of the twenty chapters, with ten new designs from the
+Potters' Harbour anchor jar to the Lantern Kiln urn. The board guide in
+Settings now scrolls, so you can read every obstacle and close it again.
+```
+
 1.4.0:
 
 ```

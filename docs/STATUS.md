@@ -3,14 +3,17 @@
 Where the project stands, and what a cold start needs to know. Sessions run in
 an ephemeral container, so this file is the handover.
 
-## Fixes after 1.4.0 (29 December 2026): not released yet
+## 1.4.1 (29 December 2026): shelf and board guide fixes, sent for production review at 100%
+
+versionCode 15. 1.4.0 went live on 18 December. Neither fix was checked on a
+phone, only in the browser at phone size.
 
 Found by the owner on the phone. (1) The pottery shelf showed broken images for
 chapters 11 to 20: their pots were never drawn. All ten now exist, and
 `test/chapters.test.ts` fails if a chapter has no pot art. (2) The board guide
 grew past the screen with no scrolling, so "Got it" was unreachable; the list
-now scrolls and the button stays in view. The live listing also says 39
-Potter's Ledger goals; there are 69 (fixed in `store/LISTING.md` only).
+now scrolls and the button stays in view. Both live
+listings said 39 Potter's Ledger goals; corrected to 69 in the same review.
 
 ## 1.4.0 (18 December 2026): chapters 11 to 20, sent for production review at 100%
 
