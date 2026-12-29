@@ -1812,8 +1812,15 @@ hr {
   transform: translate(-50%, -88%);
 }
 
+/* Never taller than the screen: the list scrolls and "Got it" stays in view. */
 .tip-card {
   text-align: left;
+  max-height: 100%;
+}
+
+#overlay-tip {
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-bottom: calc(26px + env(safe-area-inset-bottom));
 }
 
 .tip-card h2 {
@@ -1824,6 +1831,16 @@ hr {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.tip-card h2,
+.tip-card .btn,
+.tip-row {
+  flex-shrink: 0;
 }
 
 /* A fixed icon column, so every tip's text lines up whatever its icon's width. */

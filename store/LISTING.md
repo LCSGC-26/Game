@@ -60,7 +60,7 @@ Every promise below is written into the game itself, on the Promises screen:
 
 SOMETHING NEW EVERY DAY
 
-The Daily Kiln is a fresh puzzle each day, the same for everyone, with streak badges from 7 days all the way past a year. Open the kiln once a day for a gift, and on day 7 a new friend moves into the village. The Potter's Ledger has 39 goals that pay coins, and every chapter you finish fires a pot for your shelf, glazed gold if you match par on every level.
+The Daily Kiln is a fresh puzzle each day, the same for everyone, with streak badges from 7 days all the way past a year. Open the kiln once a day for a gift, and on day 7 a new friend moves into the village. The Potter's Ledger has 69 goals that pay coins, and every chapter you finish fires a pot for your shelf, glazed gold if you match par on every level.
 
 400 SOLVER-CHECKED LEVELS
 

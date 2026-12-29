@@ -1,4 +1,4 @@
-// Pottery shelf art: ten chapter pots (normal, gold, empty), a generic empty pot, and the shelf.
+// Pottery shelf art: twenty chapter pots (normal, gold, empty), a generic empty pot, and the shelf.
 // Run: node design/depth/build-pots.mjs   (writes design/depth/pots/)
 // Flat shapes only: each pot has a ground shadow, a darker underside and one highlight.
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -86,6 +86,69 @@ const POTS = [
     prof: [[4, 3], [8, 5], [13, 8], [18, 16], [24, 24], [28, 24], [31, 12], [36, 11], [48, 22], [62, 34], [80, 36], [94, 28], [100, 19], [104, 17], [108, 24]],
     handle: 'M18 52C2 46 2 84 20 86', handles: 2, mirrorHandle: true,
     motif: (c) => `<rect x="0" y="24" width="96" height="4" fill="${c.lt}"/><rect x="0" y="48" width="96" height="4" fill="${c.lt}"/><rect x="0" y="100" width="96" height="4" fill="${c.lt}"/><path d="M28 94L28 80Q28 62 48 62Q68 62 68 80L68 94Z" fill="${c.lt}"/><path d="M38 94L38 82Q38 72 48 72Q58 72 58 82L58 94Z" fill="${c.dk}"/><path d="M43 94Q42 84 48 79Q54 84 53 94Z" fill="${c.md}"/>` },
+  { n: 11, slug: 'potters-harbour', label: "Potters' Harbour", base: '#2b8a9e', lt: '#fff1d6', md: '#e0b070', dk: '#17505e', gw: 38,
+    prof: [[14, 17], [20, 15], [28, 15], [36, 27], [50, 36], [70, 36], [90, 31], [108, 27]],
+    handle: 'M34 26C16 22 10 40 18 50', handles: 2, mirrorHandle: true,
+    motif: (c) => {
+      let o = `<rect x="0" y="22" width="96" height="6" fill="${c.md}"/>`;
+      for (let k = 0; k < 8; k++) o += `<line x1="${28 + k * 6}" y1="28" x2="${31 + k * 6}" y2="22" stroke="${c.dk}" stroke-width="1.6"/>`;
+      return o + `<circle cx="48" cy="52" r="4.5" fill="none" stroke="${c.lt}" stroke-width="3.4"/><path d="M48 57V88M39 64H57" fill="none" stroke="${c.lt}" stroke-width="4" stroke-linecap="round"/><path d="M31 75Q33 89 48 89Q63 89 65 75" fill="none" stroke="${c.lt}" stroke-width="4" stroke-linecap="round"/><path d="M26 79L31 70L37 78Z" fill="${c.lt}"/><path d="M70 79L65 70L59 78Z" fill="${c.lt}"/>`;
+    } },
+  { n: 12, slug: 'rice-terraces', label: 'Rice Terraces', base: '#8fc04a', lt: '#e6f2a8', md: '#6ec3e6', dk: '#4c7d2c', gw: 42,
+    prof: [[36, 41], [40, 39], [52, 40], [66, 37], [82, 30], [94, 21], [100, 17], [108, 21]], handles: 0,
+    motif: (c) => {
+      let o = `<rect x="0" y="36" width="96" height="5" fill="${c.dk}"/>`;
+      [[54, c.md], [68, c.lt], [82, c.md]].forEach(([y, fill], i) => {
+        const a = i % 2 ? 4 : -4;
+        o += `<path d="M0 ${y}Q24 ${y - a} 48 ${y}T96 ${y}V${y + 7}Q72 ${y + 7 + a} 48 ${y + 7}T0 ${y + 7}Z" fill="${fill}"/><path d="M0 ${y + 8}Q24 ${y + 8 - a} 48 ${y + 8}T96 ${y + 8}" fill="none" stroke="${c.dk}" stroke-width="2.4"/>`;
+      });
+      for (const x of [24, 40, 56, 72]) o += `<path d="M${x} 54V46M${x} 53Q${x - 4} 50 ${x - 4} 47M${x} 53Q${x + 4} 50 ${x + 4} 47" fill="none" stroke="${c.dk}" stroke-width="2" stroke-linecap="round"/>`;
+      return o;
+    } },
+  { n: 13, slug: 'fern-gully', label: 'Fern Gully', base: '#2f7d5b', lt: '#b9e08a', md: '#7a5136', dk: '#1c5440', gw: 30,
+    prof: [[8, 21], [13, 17], [24, 13], [40, 15], [58, 25], [76, 30], [92, 25], [102, 18], [108, 20]], handles: 0,
+    motif: (c) => {
+      let o = `<rect x="0" y="11" width="96" height="5" fill="${c.md}"/><path d="M48 102Q45 76 50 50Q52 40 58 41Q63 43 60 48Q57 50 55 47" fill="none" stroke="${c.lt}" stroke-width="3" stroke-linecap="round"/>`;
+      for (let k = 0; k < 6; k++) {
+        const y = 96 - k * 8, len = 17 - k * 2;
+        o += `<path d="M47.5 ${y}Q${48 - len * 0.6} ${y - 1} ${48 - len} ${y - 8}Q${48 - len * 0.4} ${y - 9} 47.5 ${y}Z" fill="${c.lt}"/><path d="M48 ${y}Q${48 + len * 0.6} ${y - 1} ${48 + len} ${y - 8}Q${48 + len * 0.4} ${y - 9} 48 ${y}Z" fill="${c.lt}"/>`;
+      }
+      return o;
+    } },
+  { n: 14, slug: 'old-mill', label: 'Old Mill', base: '#d8a552', lt: '#fff1d6', md: '#a8472f', dk: '#6f452c', gw: 32,
+    prof: [[18, 20], [23, 18], [30, 23], [50, 27], [72, 31], [94, 34], [102, 34], [108, 31]],
+    handle: 'M69 38C94 34 96 72 77 78', handles: 1,
+    motif: (c) => {
+      let o = `<rect x="0" y="20" width="96" height="6" fill="${c.md}"/><rect x="0" y="98" width="96" height="5" fill="${c.md}"/><path d="M41 95L44 63H52L55 95Z" fill="${c.dk}"/>`;
+      for (let k = 0; k < 4; k++) o += `<g transform="rotate(${k * 90 + 40} 48 62)"><rect x="46.8" y="38" width="2.4" height="24" fill="${c.dk}"/><rect x="49" y="39" width="7" height="17" rx="1" fill="${c.lt}"/></g>`;
+      return o + `<circle cx="48" cy="62" r="3.8" fill="${c.md}"/>`;
+    } },
+  { n: 15, slug: 'coral-reef', label: 'Coral Reef', base: '#35b5ad', lt: '#ffe3cf', md: '#ff7f6b', dk: '#1a716f', gw: 36,
+    prof: [[26, 13], [30, 11], [36, 13], [44, 24], [58, 35], [74, 38], [90, 32], [102, 22], [108, 21]], handles: 0,
+    motif: (c) => `<rect x="0" y="28" width="96" height="5" fill="${c.md}"/><path d="M0 96Q12 90 24 96T48 96T72 96T96 96V112H0Z" fill="${c.lt}"/><path d="M35 97V68M35 84Q24 82 24 70M35 78Q45 76 45 65M24 76Q18 74 18 69" fill="none" stroke="${c.md}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 70Q64 61 73 70Q64 79 56 70Z" fill="${c.lt}"/><path d="M57 70L50 64V76Z" fill="${c.lt}"/><circle cx="68" cy="69" r="1.6" fill="${c.dk}"/><circle cx="60" cy="54" r="2.6" fill="${c.lt}"/><circle cx="66" cy="49" r="1.8" fill="${c.lt}"/>` },
+  { n: 16, slug: 'red-centre', label: 'Red Centre', base: '#e07b3c', lt: '#ffd98a', md: '#b23a24', dk: '#7a2718', gw: 40,
+    prof: [[30, 34], [35, 32], [46, 36], [64, 39], [82, 36], [98, 28], [108, 25]], handles: 0,
+    motif: (c) => `<rect x="0" y="31" width="96" height="5" fill="${c.dk}"/><circle cx="62" cy="57" r="10" fill="${c.lt}"/><path d="M10 82L18 67Q22 61 32 61H52Q62 61 67 68L84 82Z" fill="${c.md}"/><path d="M28 65L25 80M38 64L37 80M49 64L51 80M59 67L64 80" fill="none" stroke="${c.dk}" stroke-width="2.4" stroke-linecap="round"/><rect x="0" y="80" width="96" height="32" fill="${c.lt}"/><path d="M8 91Q22 86 36 91T64 91T92 91" fill="none" stroke="${c.md}" stroke-width="3" stroke-linecap="round"/>` },
+  { n: 17, slug: 'clocktower', label: 'Clocktower', base: '#6d82b0', lt: '#fff6e0', md: '#d9a441', dk: '#374468', gw: 30,
+    prof: [[4, 2], [10, 5], [18, 12], [26, 22], [30, 26], [34, 26], [37, 22], [56, 24], [78, 26], [96, 28], [100, 31], [108, 31]], handles: 0,
+    motif: (c) => {
+      let o = `<path d="M0 0H96V30H0Z" fill="${c.dk}"/><rect x="0" y="29" width="96" height="5" fill="${c.md}"/><rect x="0" y="97" width="96" height="5" fill="${c.md}"/><circle cx="48" cy="61" r="17" fill="${c.md}"/><circle cx="48" cy="61" r="13.5" fill="${c.lt}"/>`;
+      for (let k = 0; k < 12; k++) o += `<rect x="47.2" y="49.4" width="1.6" height="${k % 3 ? 2.4 : 4}" fill="${c.dk}" transform="rotate(${k * 30} 48 61)"/>`;
+      return o + `<path d="M48 61V52M48 61L54 65" fill="none" stroke="${c.dk}" stroke-width="2.6" stroke-linecap="round"/><circle cx="48" cy="61" r="2" fill="${c.dk}"/><path d="M42 97V89Q42 83 48 83Q54 83 54 89V97Z" fill="${c.dk}"/>`;
+    } },
+  { n: 18, slug: 'aurora-fjord', label: 'Aurora Fjord', base: '#2b4a7a', lt: '#eaf4ff', md: '#5fe0a8', dk: '#162a4d', gw: 30,
+    prof: [[8, 11], [13, 9], [24, 9], [34, 13], [46, 26], [60, 32], [74, 31], [88, 23], [100, 16], [108, 21]], handles: 0,
+    motif: (c) => `<rect x="0" y="10" width="96" height="5" fill="${c.md}"/><path d="M12 62Q28 44 44 55T86 44V53Q66 64 46 64T12 72Z" fill="${c.md}"/><path d="M12 52Q30 36 46 44T86 34V38Q66 50 46 50T12 57Z" fill="${c.lt}" opacity="0.55"/><path d="M10 90L27 70L37 81L51 66L66 82L73 75L90 90Z" fill="${c.dk}"/><path d="M51 66L58 73.5L53 72L49 75L45.5 72Z" fill="${c.lt}"/><path d="M27 70L32 75.5L27 75L22.5 75.5Z" fill="${c.lt}"/><path d="M20 94Q30 90 40 94T60 94T80 94" fill="none" stroke="${c.lt}" stroke-width="2.6" stroke-linecap="round"/>` },
+  { n: 19, slug: 'observatory', label: 'Starlit Observatory', base: '#5b4b9e', lt: '#fff3c4', md: '#b9a7ea', dk: '#30265f', gw: 36,
+    prof: [[14, 3], [17, 12], [22, 21], [29, 27], [36, 30], [40, 30], [43, 27], [58, 33], [76, 34], [94, 28], [108, 24]], handles: 0,
+    motif: (c) => {
+      const star = (x, y, r) => `<path d="M${x} ${y - r}L${x + r * 0.28} ${y - r * 0.28}L${x + r} ${y}L${x + r * 0.28} ${y + r * 0.28}L${x} ${y + r}L${x - r * 0.28} ${y + r * 0.28}L${x - r} ${y}L${x - r * 0.28} ${y - r * 0.28}Z" fill="${c.lt}"/>`;
+      return `<path d="M0 0H96V37H0Z" fill="${c.md}"/><path d="M44 0H53L56 36H42Z" fill="${c.dk}"/><rect x="0" y="36" width="96" height="5" fill="${c.dk}"/><path d="M42 54A14 14 0 1 0 53 77A11.5 11.5 0 0 1 42 54Z" fill="${c.lt}"/>` + star(62, 60, 6) + star(68, 78, 4) + star(55, 91, 3.6) + `<rect x="0" y="100" width="96" height="4" fill="${c.md}"/>`;
+    } },
+  { n: 20, slug: 'lantern-kiln', label: 'The Lantern Kiln', base: '#8e3b6b', lt: '#ffe08a', md: '#ff9d3c', dk: '#4f1c3c', gw: 36,
+    prof: [[2, 3], [6, 6], [10, 4], [15, 10], [20, 26], [24, 28], [28, 20], [33, 19], [46, 29], [62, 36], [78, 35], [92, 26], [99, 18], [103, 18], [108, 27]],
+    handle: 'M22 44C2 34 0 66 14 72', handles: 2, mirrorHandle: true,
+    motif: (c) => `<rect x="0" y="20" width="96" height="4.5" fill="${c.lt}"/><rect x="0" y="40" width="96" height="4" fill="${c.lt}"/><rect x="0" y="98" width="96" height="4" fill="${c.lt}"/><line x1="48" y1="44" x2="48" y2="50" stroke="${c.lt}" stroke-width="2"/><rect x="33" y="52" width="30" height="34" rx="13" fill="${c.md}"/><path d="M41 53Q36 69 41 85M55 53Q60 69 55 85" fill="none" stroke="${c.dk}" stroke-width="1.8"/><path d="M42 80Q40 70 48 61Q56 70 54 80Q51 84 48 84Q45 84 42 80Z" fill="${c.lt}"/><rect x="39" y="49" width="18" height="5" rx="2" fill="${c.dk}"/><rect x="39" y="84" width="18" height="5" rx="2" fill="${c.dk}"/><path d="M48 89V95" stroke="${c.md}" stroke-width="3" stroke-linecap="round"/>` },
 ];
 
 /* ---- one pot, as an inner group ---- */
@@ -128,7 +191,7 @@ for (const p of POTS) {
 const GENERIC = { prof: [[18, 14], [24, 12], [38, 16], [56, 28], [76, 30], [94, 24], [108, 18]], handles: 0 };
 emit('pot-empty.svg', W, H, potGroup(GENERIC, 'empty', 'pge'), 'Not fired yet', 'A pot not fired yet');
 
-/* ---- the shelf: 2 pots per row, 5 planks ---- */
+/* ---- the shelf mockup: 2 pots per row, 5 planks, first ten chapters ---- */
 function shelf(states, file, label) {
   const SW = 375, SCALE = 1.15, PW = W * SCALE, PH = H * SCALE, ROW = 206, TOP = 26, PAD = 14, rows = 5, SH = TOP + rows * ROW + 24;
   let o = `<rect width="${SW}" height="${SH}" fill="#e9cfa6"/>`;

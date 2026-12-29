@@ -210,6 +210,216 @@
     "group": "pots"
   },
   {
+    "file": "pot-11-potters-harbour.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Potters' Harbour",
+    "group": "pots"
+  },
+  {
+    "file": "pot-11-potters-harbour-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Potters' Harbour (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-11-potters-harbour-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Potters' Harbour (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-12-rice-terraces.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Rice Terraces",
+    "group": "pots"
+  },
+  {
+    "file": "pot-12-rice-terraces-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Rice Terraces (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-12-rice-terraces-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Rice Terraces (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-13-fern-gully.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Fern Gully",
+    "group": "pots"
+  },
+  {
+    "file": "pot-13-fern-gully-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Fern Gully (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-13-fern-gully-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Fern Gully (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-14-old-mill.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Old Mill",
+    "group": "pots"
+  },
+  {
+    "file": "pot-14-old-mill-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Old Mill (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-14-old-mill-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Old Mill (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-15-coral-reef.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Coral Reef",
+    "group": "pots"
+  },
+  {
+    "file": "pot-15-coral-reef-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Coral Reef (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-15-coral-reef-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Coral Reef (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-16-red-centre.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Red Centre",
+    "group": "pots"
+  },
+  {
+    "file": "pot-16-red-centre-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Red Centre (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-16-red-centre-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Red Centre (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-17-clocktower.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Clocktower",
+    "group": "pots"
+  },
+  {
+    "file": "pot-17-clocktower-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Clocktower (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-17-clocktower-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Clocktower (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-18-aurora-fjord.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Aurora Fjord",
+    "group": "pots"
+  },
+  {
+    "file": "pot-18-aurora-fjord-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Aurora Fjord (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-18-aurora-fjord-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Aurora Fjord (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-19-observatory.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Starlit Observatory",
+    "group": "pots"
+  },
+  {
+    "file": "pot-19-observatory-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Starlit Observatory (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-19-observatory-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "Starlit Observatory (not fired)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-20-lantern-kiln.svg",
+    "width": 96,
+    "height": 120,
+    "label": "The Lantern Kiln",
+    "group": "pots"
+  },
+  {
+    "file": "pot-20-lantern-kiln-gold.svg",
+    "width": 96,
+    "height": 120,
+    "label": "The Lantern Kiln (gold)",
+    "group": "pots"
+  },
+  {
+    "file": "pot-20-lantern-kiln-empty.svg",
+    "width": 96,
+    "height": 120,
+    "label": "The Lantern Kiln (not fired)",
+    "group": "pots"
+  },
+  {
     "file": "pot-empty.svg",
     "width": 96,
     "height": 120,

@@ -1586,6 +1586,7 @@ function showTipCard(tips: ObstacleTip[], heading: string): void {
   }
   persist();
   $('overlay-tip').hidden = false;
+  list.scrollTop = 0;
 }
 
 /* -------------------------------------------------------------- tutorial */

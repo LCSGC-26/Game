@@ -24,6 +24,15 @@ describe('chapter maps', () => {
     assert.equal(chapterOf(280).n, 14);
   });
 
+  it('have fired, gold and empty pots for the shelf', () => {
+    for (const chapter of CHAPTERS) {
+      for (const state of ['', '-gold', '-empty']) {
+        const file = `public/depth/pot-${chapter.n}-${chapter.slug}${state}.svg`;
+        assert.ok(existsSync(file), file);
+      }
+    }
+  });
+
   it('have their art in public/maps', () => {
     for (const chapter of CHAPTERS) {
       assert.ok(existsSync(`public/maps/chapter-${chapter.n}-map.svg`), `map ${chapter.n}`);
